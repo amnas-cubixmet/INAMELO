@@ -10,6 +10,7 @@ type Playback = {
   slow: boolean;
   volume: number;
   source?: string;
+  allowOnline?: boolean;
   onState: (state: PlaybackState, message?: string) => void;
 };
 
@@ -39,14 +40,28 @@ export function startSpeech(options: Playback): Control | undefined {
 
   const audio = source ? new Audio(source) : undefined;
   const synth = !source && 'speechSynthesis' in window ? window.speechSynthesis : undefined;
-  const voices = synth?.getVoices() ?? [];
-  const voice = voices.find(item => item.localService && item.lang === locale);
-  if (!audio && (!synth || !voice)) {
-    onState('error', 'No matching on-device voice is available. You can read the text instead.');
+  if (!audio && (!synth || typeof SpeechSynthesisUtterance === 'undefined')) {
+    onState('error', 'Speech playback is unavailable in this browser. Ask your tutor to read the text.');
     return;
   }
 
   let paused = false;
+  let utterance: SpeechSynthesisUtterance | undefined;
+  let voiceTimer: ReturnType<typeof setTimeout> | undefined;
+  let voiceListener: (() => void) | undefined;
+  function clearVoiceWait() {
+    clearTimeout(voiceTimer);
+    if (voiceListener) synth?.removeEventListener?.('voiceschanged', voiceListener);
+    voiceListener = undefined;
+  }
+  function chooseVoice() {
+    const voices = synth?.getVoices() ?? [];
+    const language = locale.toLowerCase().split('-')[0];
+    const exact = (v: SpeechSynthesisVoice) => v.lang.toLowerCase() === locale.toLowerCase();
+    const related = (v: SpeechSynthesisVoice) => v.lang.toLowerCase().split('-')[0] === language;
+    const local = voices.filter(v => v.localService);
+    return local.find(exact) ?? local.find(related) ?? (options.allowOnline ? voices.find(exact) ?? voices.find(related) : undefined);
+  }
   let timeout: ReturnType<typeof setTimeout> | undefined;
   function notify(state: PlaybackState, message?: string) {
     if (active !== playback) return;
@@ -55,6 +70,7 @@ export function startSpeech(options: Playback): Control | undefined {
   }
   function release() {
     clearTimeout(timeout);
+    clearVoiceWait();
     if (active !== playback) return false;
     active = undefined;
     return true;
@@ -98,15 +114,32 @@ export function startSpeech(options: Playback): Control | undefined {
     audio.onerror = () => finish('The recording could not load.');
     void audio.play().catch(() => finish('The recording could not play.'));
   } else if (synth) {
-    const utterance = new SpeechSynthesisUtterance(options.kind === 'letter-name' ? `The letter ${text}.` : text);
-    utterance.lang = locale;
-    utterance.voice = voice ?? null;
-    utterance.rate = slow ? 0.65 : 0.9;
-    utterance.volume = volume;
-    utterance.onstart = () => notify('playing');
-    utterance.onend = () => finish();
-    utterance.onerror = () => finish('Speech could not play. Try again.');
-    synth.speak(utterance);
+    const say = (voice?: SpeechSynthesisVoice) => {
+      if (active !== playback || utterance) return;
+      clearVoiceWait();
+      if (!voice && !options.allowOnline) {
+        finish('No local voice for this language. Install a device voice or try browser speech below.');
+        return;
+      }
+      utterance = new SpeechSynthesisUtterance(options.kind === 'letter-name' ? `The letter ${text}.` : text);
+      utterance.lang = voice?.lang || locale;
+      if (voice) utterance.voice = voice;
+      utterance.rate = slow ? 0.65 : 0.9;
+      utterance.volume = volume;
+      utterance.onstart = () => notify('playing');
+      utterance.onend = () => finish();
+      utterance.onerror = () => finish('Speech could not play. Try again or ask your tutor.');
+      try { synth.speak(utterance); }
+      catch { finish('Speech could not start. Try again.'); }
+    };
+    const voice = chooseVoice();
+    if (voice || options.allowOnline) say(voice);
+    else {
+      // Some browsers populate the voice list after the page has loaded.
+      voiceListener = () => { const loaded = chooseVoice(); if (loaded) say(loaded); };
+      synth.addEventListener?.('voiceschanged', voiceListener);
+      voiceTimer = setTimeout(() => say(chooseVoice()), 1500);
+    }
   }
   return playback;
 }

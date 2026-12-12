@@ -152,3 +152,43 @@ test('speech controls follow playback and cancel previous speech on navigation',
   await expect.poll(() => page.evaluate(() => (window as unknown as { __speechEvents: string[] }).__speechEvents))
     .toEqual(['The letter A.', 'paused', 'resumed', 'cancelled', 'Apple', 'cancelled']);
 });
+
+
+test('speech uses an alternate local English voice without requiring en-GB', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [{ lang: 'en-IN', localService: true }],
+      speak: (u: SpeechSynthesisUtterance) => { document.documentElement.dataset.voiceLocale = u.lang; u.onstart?.(new Event('start') as SpeechSynthesisEvent); },
+      cancel: () => {}, pause: () => {}, resume: () => {},
+    }});
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
+  });
+  await page.goto('/learn/alphabet');
+  await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause Hear letter name', exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-voice-locale', 'en-IN');
+});
+
+test('late local voices load and missing local voices offer explicit browser retry', async ({ page }) => {
+  await page.addInitScript(() => {
+    let voices: { lang: string; localService: boolean }[] = [];
+    const engine = new EventTarget();
+    Object.assign(engine, {
+      getVoices: () => voices,
+      speak: (u: SpeechSynthesisUtterance) => { document.documentElement.dataset.spoken = u.text; u.onstart?.(new Event('start') as SpeechSynthesisEvent); },
+      cancel: () => {}, pause: () => {}, resume: () => {},
+    });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: engine });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
+    Object.defineProperty(window, 'loadLocalVoice', { value: () => { voices = [{lang: 'en-US', localService: true}]; engine.dispatchEvent(new Event('voiceschanged')); } });
+  });
+  await page.goto('/learn/alphabet');
+  await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
+  await page.evaluate(() => (window as unknown as { loadLocalVoice: () => void }).loadLocalVoice());
+  await expect(page.getByRole('button', { name: 'Pause Hear letter name', exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Try browser voice', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Try browser voice', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-spoken', 'The letter A.');
+});
