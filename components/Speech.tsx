@@ -29,14 +29,14 @@ const readApproval = () => approved;
 const emptyApproval = () => empty;
 const skipApproval = () => () => {};
 
-type Props = { text: string; label?: string; kind?: SpeechKind; locale?: string; compact?: boolean; prepared?: boolean; singleRecording?: boolean; recordingOnly?: boolean };
+type Props = { text: string; label?: string; kind?: SpeechKind; locale?: string; compact?: boolean; prepared?: boolean; singleRecording?: boolean; recordingOnly?: boolean; onPlaying?: () => void };
 type Choice = 'recording' | 'en-GB' | 'en-IN' | 'en-US' | 'ml-IN';
 
-export function Speech({ text, label, kind = 'word', locale = 'en-GB', compact = false, prepared = true, singleRecording = false, recordingOnly = false }: Props) {
-  return <SpeechControl key={JSON.stringify([text, kind, locale])} {...{ text, label, kind, locale, compact, prepared, singleRecording, recordingOnly }}/>;
+export function Speech({ text, label, kind = 'word', locale = 'en-GB', compact = false, prepared = true, singleRecording = false, recordingOnly = false, onPlaying }: Props) {
+  return <SpeechControl key={JSON.stringify([text, kind, locale])} {...{ text, label, kind, locale, compact, prepared, singleRecording, recordingOnly, onPlaying }}/>;
 }
 
-function SpeechControl({ text, label, kind, locale, compact, prepared, singleRecording, recordingOnly }: Required<Omit<Props, 'label'>> & Pick<Props, 'label'>) {
+function SpeechControl({ text, label, kind, locale, compact, prepared, singleRecording, recordingOnly, onPlaying }: Required<Omit<Props, 'label' | 'onPlaying'>> & Pick<Props, 'label' | 'onPlaying'>) {
   const [state, setState] = useState<'loading' | 'playing' | 'paused' | 'idle' | 'error'>('idle');
   const [slow, setSlow] = useState(false);
   const [volume, setVolume] = useState(0.8);
@@ -74,6 +74,7 @@ function SpeechControl({ text, label, kind, locale, compact, prepared, singleRec
       onProgress(fraction) { if (alive.current) setProgress(fraction); },
       onState(next, error) {
         if (!alive.current) return;
+        if (next === 'playing') onPlaying?.();
         setState(next);
         setMessage(error ?? '');
       },
@@ -89,6 +90,7 @@ function SpeechControl({ text, label, kind, locale, compact, prepared, singleRec
           aria-label={active ? `Stop ${listen}` : listen}>
           {loading ? <LoaderCircle size={17} className="spin" aria-hidden/> : playing ? <Square size={16} aria-hidden/> : <Volume2 size={18} aria-hidden/>}
           {active ? 'Stop' : 'Listen'}
+          {playing && <AudioLines className="wave" size={16} aria-hidden="true"/>}
         </button>}
       {message && <small role="status">Audio unavailable. Tap Listen to try again.</small>}
     </div>;

@@ -6,12 +6,16 @@ import Image from 'next/image';
 import { appleStory, artwork } from '../lib/story/catalogue';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { activities, decodableText, draftSoundExamples, oralStory, orderActivities } from '../lib/activities.mjs';
-import { alphabetVocabulary } from '../lib/foundation/words.mjs';
+import { vacationStories } from '../lib/curriculum/stories.mjs';
+import { vacationAlphabet } from '../lib/curriculum/alphabet.mjs';
+import { expandedVocabulary, sentenceLibrary } from '../lib/curriculum/resources.mjs';
+import { shortWords } from '../lib/curriculum/sounds.mjs';
+import { ConversationPractice, ListeningPractice, ReadingPractice, SentenceLibrary, SpeakingPrompts } from './CurriculumPractice';
 import { morningStory } from '../lib/foundation/lessons.mjs';
 import { FoundationGuide } from './FoundationGuide';
 import { FoundationPicture } from './FoundationPicture';
 import { Demonstratives, GreetingsLesson, PhonicsLesson, VowelsLesson } from './FoundationLessons';
-import { alphabet, choices, cvc } from '../lib/content.mjs';
+import { alphabet, choices } from '../lib/content.mjs';
 import { markComplete, usePreview } from '../lib/preview';
 import { vocabulary, vocabularyCategories } from '../lib/vocabulary.mjs';
 import { Picture } from './Picture';
@@ -31,16 +35,17 @@ export default function Lab({ area }: { area: string }) {
     {area === 'this-that' && <Demonstratives plural={false} done={done}/>}
     {area === 'these-those' && <Demonstratives plural done={done}/>}
     {area === 'words' && <WordWorkshop done={done}/>}
-    {area === 'listening' && <Quiz questions={activities.listening} onComplete={done}/>}
+    {area === 'listening' && <ListeningPractice done={done}/>}
     {area === 'vocabulary' && <Vocabulary done={done}/>}
     {area === 'reading' && <>
       <p className="step">Short words · Adult review</p>
       <p className="reading-text">{decodableText}</p>
       <Speech kind="sentence" text={decodableText} label="Hear the passage"/>
       <Quiz questions={activities.reading} onComplete={done}/>
+      <ReadingPractice comprehension={false} done={done}/>
     </>}
     {area === 'writing' && <Writing done={done}/>}
-    {area === 'sentences' && <OrderPractice {...orderActivities.sentences} onComplete={done}/>}
+    {area === 'sentences' && <><OrderPractice {...orderActivities.sentences} onComplete={done}/><SentenceLibrary done={done}/></>}
     {area === 'stories' && <>
       <Link className="story-cover" href={`/learn/stories/${appleStory.id}`}>
         <Image src={artwork.garden} width={623} height={414} sizes="(max-width: 760px) 100vw, 400px" alt=""/>
@@ -50,15 +55,20 @@ export default function Lab({ area }: { area: string }) {
         <Image src="/foundation/wake.webp" width={620} height={410} sizes="(max-width: 760px) 100vw, 400px" alt=""/>
         <div><h2>{morningStory.title}</h2><p>{morningStory.objective}</p><span>Open story <ArrowRight size={18}/></span></div>
       </Link>
+      {vacationStories.map(story => <Link key={story.id} className="story-cover" href={`/learn/stories/${story.id}`}>
+        <Image src={`/curriculum/${story.scenes[0][1]}.webp`} width={500} height={335} sizes="(max-width: 760px) 100vw, 400px" alt=""/>
+        <div><h2>{story.title}</h2><p>{story.objective}</p><span>Open story <ArrowRight size={18}/></span></div>
+      </Link>)}
       <Story/><OrderPractice {...orderActivities.stories} onComplete={done}/>
     </>}
-    {area === 'speaking' && <Speaking done={done}/>}
+    {area === 'speaking' && <><Speaking done={done}/><SpeakingPrompts done={done}/></>}
     {area === 'conversation' && <>
+      <ConversationPractice done={done}/>
       <p className="step">Buying fruit · Role-play</p>
       <p>Take one turn as the customer. Ask a tutor to play the shopkeeper for another turn.</p>
       <Quiz questions={activities.conversation.map(question => ({ ...question, audio: question.prompt.replace('Shopkeeper: ', ''), audioKind: 'dialogue' as const }))} onComplete={done}/>
     </>}
-    {area === 'understanding' && <><Story/><Quiz questions={activities.understanding} onComplete={done}/></>}
+    {area === 'understanding' && <><ReadingPractice comprehension done={done}/><Story/><Quiz questions={activities.understanding} onComplete={done}/></>}
     <FoundationGuide area={area} onComplete={done}/>
     {completed.includes(area) && <p className="completion"><Check size={17}/> Practice saved in this browser</p>}
   </section>;
@@ -66,8 +76,8 @@ export default function Lab({ area }: { area: string }) {
 
 function Alphabet({ done }: { done: () => void }) {
   const [index, setIndex] = useState(0);
-  const [mode, setMode] = useState<'explore' | 'match'>('explore');
-  const entry = alphabetVocabulary[index];
+  const [mode, setMode] = useState<'explore' | 'match' | 'trace'>('explore');
+  const entry = vacationAlphabet[index];
   const sounds = draftSoundExamples[entry.letter as keyof typeof draftSoundExamples];
   const questions = alphabet.map(({ letter }, position) => ({
     id: letter, prompt: `Which small letter matches ${letter}?`, answer: letter.toLowerCase(),
@@ -80,11 +90,13 @@ function Alphabet({ done }: { done: () => void }) {
     <div className="actions">
       <button type="button" aria-pressed={mode === 'explore'} onClick={() => setMode('explore')}>Explore letters</button>
       <button type="button" aria-pressed={mode === 'match'} onClick={() => setMode('match')}>Match capital and small letters</button>
+      <button type="button" aria-pressed={mode === 'trace'} onClick={() => setMode('trace')}>Trace letters</button>
     </div>
-    {mode === 'match' ? <Quiz questions={questions} onComplete={done} singleRecording/> : <>
-      <div className="letters" aria-label="Select a letter">
-        {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => setIndex(position)}>{letter}</button>)}
-      </div>
+    <div className="letters" aria-label="Select a letter">
+      {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => setIndex(position)}>{letter}</button>)}
+    </div>
+    {mode === 'trace' ? <Trace key={entry.letter} letter={entry.letter + ' ' + entry.letter.toLowerCase()}/> :
+      mode === 'match' ? <Quiz questions={questions} onComplete={done} singleRecording/> : <>
       <div className="letter-display">
         <div className="letterform pair" aria-label={`Capital and small ${entry.letter}`}>{entry.letter} <span>{entry.letter.toLowerCase()}</span></div>
         <div><p className="step">Letter name</p><Speech key={entry.letter} kind="letter-name" text={entry.letter} label="Hear letter name" singleRecording/></div>
@@ -98,17 +110,18 @@ function Alphabet({ done }: { done: () => void }) {
         </article>)}
       </div>
       <h2>Spelling examples</h2>
-      <p className="muted">{entry.letter === 'X' ? 'Find X at the beginning or at the end of each word.' : 'Look for this letter at the beginning of each word.'}</p>
+      <p className="muted">{entry.letter === 'X' ? 'Find X at the beginning, inside or at the end of each word.' : 'Look for this letter at the beginning of each word.'}</p>
       <div className="alphabet-words" aria-label="Spelling examples">
         {entry.words.map(item => <article className="alphabet-word" key={item.word}>
           <FoundationPicture word={item.word}/>
           <strong>{item.word}</strong>
+          {entry.letter === 'X' && <span className="muted">{item.position}</span>}
           <Speech text={item.word} label={`Hear ${item.word}`} singleRecording/>
           <details><summary>Meaning and example</summary>
-            <p lang="ml">{item.malayalam}</p>
-            <Speech kind="malayalam" locale="ml-IN" text={item.malayalam} label="Hear Malayalam meaning" singleRecording/>
+            {item.malayalam && <><p lang="ml">{item.malayalam}</p>
+              <Speech kind="malayalam" locale="ml-IN" text={item.malayalam} label="Hear Malayalam meaning" singleRecording/></>}
             <p>{item.sentence}</p>
-            <Speech kind="sentence" text={item.sentence} label="Hear the example sentence" singleRecording/>
+            {item.sentence && <Speech kind="sentence" text={item.sentence} label="Hear the example sentence" singleRecording/>}
             <p className="muted">{item.phonics}</p>
             {item.word === 'Apple' && <Picture id="apple" word="apple" allowModel/>}
           </details>
@@ -121,7 +134,7 @@ function Alphabet({ done }: { done: () => void }) {
 function WordWorkshop({ done }: { done: () => void }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<'blend' | 'spell'>('blend');
-  const word = cvc[index];
+  const word = shortWords[index];
   const letters = word.word.split('');
   return <>
     <div className="actions">
@@ -132,15 +145,18 @@ function WordWorkshop({ done }: { done: () => void }) {
       <p>Say each sound with a tutor, then put the word together.</p>
       <Blend key={word.word} word={word}/>
     </> : <div key={word.word}>
-      <Speech text={word.word} label="Hear the word to spell"/>
+      <Speech text={word.word} label="Hear the word to spell" singleRecording/>
       <OrderPractice prompt={prompts.spelling} tiles={[letters[2], letters[0], letters[1]]}
         answer={letters} hint={`The first letter is ${letters[0]}. Ask a tutor to say the word if audio is unavailable.`} onComplete={done}/>
     </div>}
-    <Pager index={index} total={cvc.length} change={setIndex} label="word"/>
+    <label className="field">Word family <select value={word.family} onChange={event => setIndex(shortWords.findIndex(entry => entry.family === event.target.value))}>
+      {[...new Set(shortWords.map(entry => entry.family))].map(family => <option key={family}>{family}</option>)}
+    </select></label>
+    <Pager index={index} total={shortWords.length} change={setIndex} label="word"/>
   </>;
 }
 
-function Blend({ word }: { word: typeof cvc[number] }) {
+function Blend({ word }: { word: typeof shortWords[number] }) {
   const [blended, setBlended] = useState(false);
   const entry = vocabulary.find(item => item.word === word.word);
   return <>
@@ -153,8 +169,8 @@ function Blend({ word }: { word: typeof cvc[number] }) {
     <button type="button" className="primary" onClick={() => setBlended(!blended)}>{blended ? 'Separate letters' : 'Blend letters'}</button>
     <p className="muted">Individual sounds require approved recordings.</p>
     {blended && <div className="vocab-feature">
-      {entry?.imageId && <Picture id={entry.imageId} word={word.word}/>}
-      <div><p className="big-word">{word.word}</p><Speech text={word.word} label="Hear the whole word"/>
+      {entry?.imageId ? <Picture id={entry.imageId} word={word.word}/> : <FoundationPicture word={word.word}/>}
+      <div><p className="big-word">{word.word}</p><Speech text={word.word} label="Hear the whole word" singleRecording/>
         {entry?.sentence && <><p>{entry.sentence}</p><Speech text={entry.sentence} kind="sentence" compact/></>}
       </div>
     </div>}
@@ -163,11 +179,15 @@ function Blend({ word }: { word: typeof cvc[number] }) {
 
 const pictured = vocabulary.filter(item => item.imageId);
 
+const expandedCategories = [...new Set(expandedVocabulary.map(item => item.category))];
+
 function Vocabulary({ done }: { done: () => void }) {
   const [category, setCategory] = useState('With pictures');
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<'library' | 'picture' | 'memory'>('library');
-  const entries = category === 'With pictures' ? pictured : vocabulary.filter(item => item.category === category);
+  const [search, setSearch] = useState('');
+  const regular = category === 'With pictures' ? pictured : expandedVocabulary.filter(item => item.category === category);
+  const entries = search.trim() ? expandedVocabulary.filter(item => item.word.includes(search.trim().toLowerCase())) : regular;
   const entry = entries[index];
   return <>
     <div className="actions">
@@ -177,20 +197,26 @@ function Vocabulary({ done }: { done: () => void }) {
     </div>
     {mode === 'memory' ? <MemoryPractice onComplete={done}/> : mode === 'picture' ? <PictureMatch done={done}/> : <>
       <label className="field">Category
-        <select value={category} onChange={event => { setCategory(event.target.value); setIndex(0); }}>
-          {['With pictures', ...vocabularyCategories].map(item => <option key={item}>{item}</option>)}
+        <select value={category} onChange={event => { setCategory(event.target.value); setSearch(''); setIndex(0); }}>
+          {['With pictures', ...vocabularyCategories, ...expandedCategories.filter(item => !vocabularyCategories.includes(item))].map(item => <option key={item}>{item}</option>)}
         </select>
       </label>
+      <label className="field">Find an English word
+        <input type="search" value={search} onChange={event => { setSearch(event.target.value); setIndex(0); }}/>
+      </label>
+      {!entry ? <p>No matching words.</p> : <>
       <div className="vocab-feature" key={entry.id}>
-        {entry.imageId && <Picture id={entry.imageId} word={entry.word} allowModel/>}
+        {entry.imageId ? <Picture id={entry.imageId} word={entry.word} allowModel/> : <FoundationPicture word={entry.word}/>}
         <div>
           <h2 className="big-word">{entry.word}</h2>
-          {entry.meaningMl && <><p className="malayalam" lang="ml">{entry.meaningMl}</p><Speech text={entry.meaningMl} kind="malayalam" locale="ml-IN" label="Hear Malayalam meaning" compact/></>}
-          <Speech text={entry.word}/>
-          {entry.sentence && <><p>{entry.sentence}</p><Speech text={entry.sentence} kind="sentence" label="Hear sentence"/></>}
+          {entry.partOfSpeech && <p className="muted">{entry.partOfSpeech}</p>}
+          {entry.meaningMl && <><p className="malayalam" lang="ml">{entry.meaningMl}</p><Speech text={entry.meaningMl} kind="malayalam" locale="ml-IN" label="Hear Malayalam meaning" compact recordingOnly/></>}
+          <Speech text={entry.word} recordingOnly/>
+          {entry.sentence && <><p>{entry.sentence}</p><Speech text={entry.sentence} kind="sentence" label="Hear sentence" recordingOnly/></>}
         </div>
       </div>
       <Pager index={index} total={entries.length} change={setIndex} label="word"/>
+      </>}
     </>}
   </>;
 }
@@ -210,7 +236,7 @@ function PictureMatch({ done }: { done: () => void }) {
 
 function Writing({ done }: { done: () => void }) {
   const [letter, setLetter] = useState('A');
-  const options = [...alphabet.flatMap(({ letter }) => [letter, letter.toLowerCase()]), ...cvc.map(word => word.word)];
+  const options = [...alphabet.flatMap(({ letter }) => [letter, letter.toLowerCase()]), ...shortWords.map(word => word.word), ...sentenceLibrary.slice(0,12)];
   return <>
     <label className="field print-hide">Letter or word <select value={letter} onChange={event => setLetter(event.target.value)}>
       {options.map(value => <option key={value}>{value}</option>)}

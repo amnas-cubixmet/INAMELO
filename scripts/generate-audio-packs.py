@@ -17,7 +17,7 @@ PHONES = {
     'æ':'a', 'eɪ':'eI', 'b':'b', 'k':'k', 's':'s', 'd':'d', 'e':'E', 'f':'f', 'ɡ':'g',
     'dʒ':'dZ', 'h':'h', 'ɪ':'I', 'aɪ':'aI', 'l':'l', 'm':'m', 'n':'n', 'ɒ':'0',
     'p':'p', 'kw':'kw', 'r':'r', 't':'t', 'ʌ':'V', 'v':'v', 'w':'w', 'ks':'ks',
-    'j':'j', 'z':'z',
+    'j':'j', 'z':'z', 'ɑ':'A:', 'ɛ':'E', 'ɹ':'r', 'oʊ':'oU',
 }
 
 
@@ -65,7 +65,7 @@ def encode(item, temporary, espeak):
     else:
         if item['kind'] == 'phoneme':
             text = '[[' + PHONES[text] + ']]'
-        espeak.write(temporary / 'lesson.wav', text, 'en' if item['kind'] == 'phoneme' else 'ml', item['kind'] == 'phoneme')
+        espeak.write(temporary / 'lesson.wav', text, item['locale'] if item['kind'] == 'phoneme' else 'ml', item['kind'] == 'phoneme')
         source = ['-i', 'lesson.wav']
     return subprocess.check_output([
         'ffmpeg', '-v', 'error', *source, '-ar', '16000', '-ac', '1', '-codec:a', 'libmp3lame',

@@ -24,3 +24,20 @@ test('PostgreSQL migration applies, seed is repeatable and draft cannot publish 
     await db.close();
   }
 });
+
+test('existing foundation revisions survive the migration to all lessons and programme days', async () => {
+  const db = new PGlite();
+  try {
+    for (const file of ['001_foundation.sql','004_foundation_modules.sql']) {
+      await db.exec(await readFile(new URL('../db/' + file, import.meta.url), 'utf8'));
+    }
+    await db.exec("INSERT INTO inamelo.foundation_module_drafts (module_id, revision, draft) VALUES ('phonics', 1, '{}')");
+    await db.exec(await readFile(new URL('../db/005_curriculum_templates.sql', import.meta.url), 'utf8'));
+    await db.exec("INSERT INTO inamelo.foundation_module_drafts (module_id, revision, draft) VALUES ('reading', 1, '{}'), ('programme-day-10', 1, '{}')");
+    await assert.rejects(db.exec("INSERT INTO inamelo.foundation_module_drafts (module_id, revision, draft) VALUES ('programme-day-11', 1, '{}')"), /check constraint/);
+    const result = await db.query('SELECT module_id FROM inamelo.foundation_module_drafts ORDER BY module_id');
+    assert.deepEqual(result.rows.map(row => row.module_id), ['phonics','programme-day-10','reading']);
+  } finally {
+    await db.close();
+  }
+});

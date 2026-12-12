@@ -30,7 +30,8 @@ export async function PUT(request: Request, { params }: Context) {
   const denied = authorizeAudio(request);
   if (denied) return denied;
   const { id } = await params;
-  if (!defaultModule(id)) return fail('Unknown module.', 404);
+  const base = defaultModule(id);
+  if (!base) return fail('Unknown module.', 404);
   const db = audioDatabase();
   if (!db) return fail('Configure PostgreSQL first.', 503);
   if (!request.headers.get('content-type')?.startsWith('application/json')) return fail('Send JSON.', 415);
@@ -43,6 +44,8 @@ export async function PUT(request: Request, { params }: Context) {
   const result = requestBody.safeParse(payload);
   if (!result.success) return fail('Check the fields, answer choices or academic review note.', 422);
   const input = result.data;
+  if (input.action === 'save' && (Boolean(base.activities) !== Boolean(input.content.activities) ||
+      (base.activities && input.content.question))) return fail('The draft fields do not match the resource type.', 422);
   try {
     const rows = input.action === 'publish'
       ? await db`UPDATE inamelo.foundation_module_drafts SET published = draft, published_revision = revision, review_note = ${input.review}, updated_at = now()
