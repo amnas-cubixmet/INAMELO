@@ -1,3 +1,19 @@
-import Link from 'next/link';
-import Lab from '../../components/Lab';
-export default function Learn(){return <main className="shell"><header className="brand"><Link className="mark" href="/" aria-label="INAMELO home">in.</Link><div><b>INAMELO</b><small>Junior Foundation Learning Lab</small></div></header><p className="notice">Adult-only draft review · no child accounts or recordings. Content is not academically approved.</p><h1 className="lab-title">Explore your learning world</h1><Lab/></main>}
+import Image from 'next/image';
+import { Brand } from '../../components/Brand';
+import { World } from '../../components/World';
+
+export default function Learn() {
+  return <main className="shell">
+    <Brand/>
+    <section className="hero lab-hero">
+      <div className="hero-copy">
+        <p className="eyebrow">Ages 6–9</p>
+        <h1>Junior Foundation<br/> Learning Lab</h1>
+        <p>Explore letters, build words and practise speaking at your own rhythm.</p>
+      </div>
+      <Image className="hero-art" src="/art/learning-lab.webp" width={1050} height={700} sizes="(max-width: 760px) 100vw, 48vw" alt="" preload/>
+    </section>
+    <p className="preview-notice">Adult review preview · Draft learning content.</p>
+    <World/>
+  </main>;
+}

@@ -1,2 +1,21 @@
+import Image from 'next/image';
 import Link from 'next/link';
-export default function Home(){return <main className="shell"><header className="brand"><span className="mark">in.</span><div><b>INAMELO</b><small>Learning & Development</small></div></header><section className="hero"><p className="eyebrow">JUNIOR FOUNDATION · DEVELOPMENT PREVIEW</p><h1>Learning at your<br/> own rhythm.</h1><p lang="ml">പഠനം സ്വന്തം താളത്തിൽ.</p><p>A skill-led English learning lab for alphabet exploration, sound awareness and early word building.</p><Link className="primary" href="/learn">Open adult testing lab</Link></section><p className="notice">Development only. Fictional adult testing; no real learner onboarding, academic approval or child data collection.</p></main>}
+import { ArrowUpRight } from 'lucide-react';
+import { Brand } from '../components/Brand';
+
+export default function Home() {
+  return <main className="shell">
+    <Brand/>
+    <section className="hero home-hero">
+      <div className="hero-copy">
+        <p className="eyebrow">Junior Foundation</p>
+        <h1>Learning at your<br/> own rhythm.</h1>
+        <p className="malayalam" lang="ml">പഠനം സ്വന്തം താളത്തിൽ.</p>
+        <p>Explore letters, sounds, stories and everyday English through short, hands-on activities.</p>
+        <Link className="primary" href="/learn">Open the learning lab <ArrowUpRight size={19}/></Link>
+      </div>
+      <Image className="hero-art" src="/art/learning-lab.webp" width={1050} height={700} sizes="(max-width: 760px) 100vw, 50vw" alt="A teal otter with a pencil sits among books beside a mango and a letter A block." preload/>
+    </section>
+    <p className="preview-notice">Adult review preview · Draft learning content · Use fictional learner data only.</p>
+  </main>;
+}

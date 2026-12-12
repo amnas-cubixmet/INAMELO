@@ -1,16 +1,215 @@
 'use client';
-import {useState} from 'react';
-import {BookOpen,AudioLines,Gamepad2,Pencil,Shapes} from 'lucide-react';
-import {alphabet,cvc,categories,choices,isCorrect} from '../lib/content.mjs';
-import {Speech} from './Speech';
-import {Trace} from './Trace';
-type Tab='alphabet'|'phonics'|'vocabulary'|'game'|'writing';
-const tabs=[{id:'alphabet',name:'Alphabet',Icon:BookOpen},{id:'phonics',name:'Word sounds',Icon:AudioLines},{id:'vocabulary',name:'Vocabulary',Icon:Shapes},{id:'game',name:'Matching',Icon:Gamepad2},{id:'writing',name:'Writing',Icon:Pencil}] as const;
-export default function Lab(){const [tab,setTab]=useState<Tab>('alphabet');const [index,setIndex]=useState(0);const [wordIndex,setWordIndex]=useState(0);const [cat,setCat]=useState(0);const [vocabIndex,setVocabIndex]=useState(0);const [q,setQ]=useState(0);const [feedback,setFeedback]=useState('');const [done,setDone]=useState(false);const [solved,setSolved]=useState(0);const entry=alphabet[index];const word=cvc[wordIndex];const vocabulary=categories[cat].words[vocabIndex];
-return <><nav className="tabs" aria-label="Learning areas">{tabs.map(({id,name,Icon})=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}><Icon size={20}/>{name}</button>)}</nav><div className="panel" key={tab}>
-{tab==='alphabet'&&<><h2>Alphabet Island</h2><div className="letters" aria-label="Select letter">{alphabet.map((a,i)=><button key={a.letter} aria-pressed={index===i} onClick={()=>setIndex(i)}>{a.letter}</button>)}</div><div className="letter-display"><strong>{entry.letter} <span>{entry.letter.toLowerCase()}</span></strong><Speech key={entry.letter} text={entry.letter} label="Hear letter name"/></div><p className="notice">Letter sound audio requires approved recordings. The words below are spelling examples, not necessarily the same sound.{entry.letter==='X'?' X appears inside or at the end of these words.':''}</p><h3>Explore five words</h3><div className="word-grid">{entry.words.map(w=><article key={w} className="word"><b>{w}</b><Speech text={w}/></article>)}</div></>}
-{tab==='phonics'&&<><h2>Word Workshop</h2><p>Explore a draft CVC example with an adult. Sound symbols are review-only.</p><div className="sound-row">{word.word.split('').map((l,i)=><div key={i}><strong>{l}</strong><small>/{word.sounds[i]}/</small></div>)}</div><p className="big-word">{word.word}</p><Speech key={word.word} text={word.word} label="Hear whole word"/><p className="notice">No isolated phoneme playback: approved recordings are not yet available.</p><div className="actions"><button disabled={wordIndex===0} onClick={()=>setWordIndex(i=>i-1)}>Previous</button><button disabled={wordIndex===cvc.length-1} onClick={()=>setWordIndex(i=>i+1)}>Next word</button></div></>}
-{tab==='vocabulary'&&<><h2>Vocabulary Village</h2><label>Category <select value={cat} onChange={e=>{setCat(Number(e.target.value));setVocabIndex(0)}}>{categories.map((c,i)=><option value={i} key={c.label}>{c.label}</option>)}</select></label><div className="big-word">{vocabulary}</div><Speech key={vocabulary} text={vocabulary}/><div className="actions"><button disabled={vocabIndex===0} onClick={()=>setVocabIndex(i=>i-1)}>Previous</button><button disabled={vocabIndex===categories[cat].words.length-1} onClick={()=>setVocabIndex(i=>i+1)}>Next word</button></div><p className="muted">Images and reviewed audio are pending; use real objects during adult review.</p></>}
-{tab==='game'&&<><h2>Capital and small letter matching</h2><p>Choose the small letter that matches the capital.</p><div className="big-word">{alphabet[q].letter}</div><div className="actions">{choices(q).map(i=><button key={i} disabled={done} onClick={()=>{if(isCorrect(alphabet[q].letter,alphabet[i].letter)){setFeedback('You found the match!');setDone(true);setSolved(n=>n+1)}else setFeedback('Try again. Look carefully at the letter shapes.')}}>{alphabet[i].letter.toLowerCase()}</button>)}</div><p role="status">{feedback}</p><p>Matches completed this visit: {solved} / 26</p>{done&&q<25&&<button onClick={()=>{setQ(n=>n+1);setDone(false);setFeedback('')}}>Next letter</button>}{done&&q===25&&<><p>Practice complete.</p><button onClick={()=>{setQ(0);setSolved(0);setDone(false);setFeedback('')}}>Start again</button></>}</>}
-{tab==='writing'&&<><label>Letter <select value={index} onChange={e=>setIndex(Number(e.target.value))}>{alphabet.map((a,i)=><option value={i} key={a.letter}>{a.letter}</option>)}</select></label><Trace key={entry.letter} letter={entry.letter}/></>}
-</div></>}
+
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { activities, decodableText, draftSoundExamples, oralStory, orderActivities } from '../lib/activities.mjs';
+import { alphabet, choices, cvc } from '../lib/content.mjs';
+import { markComplete, usePreview } from '../lib/preview';
+import { vocabulary, vocabularyCategories } from '../lib/vocabulary.mjs';
+import { Picture } from './Picture';
+import { MemoryPractice, OrderPractice, Quiz } from './Practice';
+import { Speech } from './Speech';
+import { Trace } from './Trace';
+
+export default function Lab({ area }: { area: string }) {
+  const { completed } = usePreview();
+  const done = () => markComplete(area);
+  return <section className="panel">
+    {area === 'alphabet' && <Alphabet done={done}/>}
+    {area === 'phonics' && <Quiz questions={activities.phonics} onComplete={done}/>}
+    {area === 'words' && <WordWorkshop done={done}/>}
+    {area === 'listening' && <Quiz questions={activities.listening} onComplete={done}/>}
+    {area === 'vocabulary' && <Vocabulary done={done}/>}
+    {area === 'reading' && <>
+      <p className="step">Short words · Adult review</p>
+      <p className="reading-text">{decodableText}</p>
+      <Quiz questions={activities.reading} onComplete={done}/>
+    </>}
+    {area === 'writing' && <Writing done={done}/>}
+    {area === 'sentences' && <OrderPractice {...orderActivities.sentences} onComplete={done}/>}
+    {area === 'stories' && <><Story/><OrderPractice {...orderActivities.stories} onComplete={done}/></>}
+    {area === 'speaking' && <Speaking done={done}/>}
+    {area === 'conversation' && <>
+      <p className="step">Buying fruit · Role-play</p>
+      <p>Take one turn as the customer. Ask a tutor to play the shopkeeper for another turn.</p>
+      <Quiz questions={activities.conversation.map(question => ({ ...question, audio: question.prompt.replace('Shopkeeper: ', '') }))} onComplete={done}/>
+    </>}
+    {area === 'understanding' && <><Story/><Quiz questions={activities.understanding} onComplete={done}/></>}
+    {completed.includes(area) && <p className="completion"><Check size={17}/> Practice saved in this browser</p>}
+  </section>;
+}
+
+function Alphabet({ done }: { done: () => void }) {
+  const [index, setIndex] = useState(0);
+  const [mode, setMode] = useState<'explore' | 'match'>('explore');
+  const entry = alphabet[index];
+  const sounds = draftSoundExamples[entry.letter as keyof typeof draftSoundExamples];
+  const questions = alphabet.map(({ letter }, position) => ({
+    id: letter, prompt: `Which small letter matches ${letter}?`, answer: letter.toLowerCase(),
+    options: choices(position).map(choice => alphabet[choice].letter.toLowerCase()),
+    hint: `Look for the shape of ${letter.toLowerCase()}.`,
+  }));
+
+  return <>
+    <div className="actions">
+      <button type="button" aria-pressed={mode === 'explore'} onClick={() => setMode('explore')}>Explore letters</button>
+      <button type="button" aria-pressed={mode === 'match'} onClick={() => setMode('match')}>Match capital and small letters</button>
+    </div>
+    {mode === 'match' ? <Quiz questions={questions} onComplete={done}/> : <>
+      <div className="letters" aria-label="Select a letter">
+        {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => setIndex(position)}>{letter}</button>)}
+      </div>
+      <div className="letter-display">
+        <div className="letterform pair" aria-label={`Capital and small ${entry.letter}`}>{entry.letter} <span>{entry.letter.toLowerCase()}</span></div>
+        <Speech key={entry.letter} kind="letter-name" text={entry.letter} label="Hear letter name"/>
+      </div>
+      <h2>Letter sounds</h2>
+      <div className="sound-examples">
+        {sounds.map(([sound, word, position, grapheme]) => <article key={word} className="tile">
+          <strong>/{sound}/ · {word}</strong>
+          <p>{grapheme ?? entry.letter} · {position === 'initial' ? 'beginning' : position === 'final' ? 'end' : 'inside the word'}</p>
+          <Speech kind="phoneme" text={sound} label={`Hear /${sound}/`}/>
+        </article>)}
+      </div>
+      <h2>Spelling examples</h2>
+      <p className="muted">Explore the focus letter in five words.{entry.letter === 'X' && ' Look for X inside or at the end.'}</p>
+      <div className="sound-examples">
+        {entry.words.map(word => <article className="tile" key={word}><strong>{word}</strong><Speech text={word} compact/></article>)}
+      </div>
+    </>}
+  </>;
+}
+
+function WordWorkshop({ done }: { done: () => void }) {
+  const [index, setIndex] = useState(0);
+  const [mode, setMode] = useState<'blend' | 'spell'>('blend');
+  const word = cvc[index];
+  const letters = word.word.split('');
+  return <>
+    <div className="actions">
+      <button type="button" aria-pressed={mode === 'blend'} onClick={() => setMode('blend')}>Blend sounds</button>
+      <button type="button" aria-pressed={mode === 'spell'} onClick={() => setMode('spell')}>Build the spelling</button>
+    </div>
+    {mode === 'blend' ? <>
+      <p>Say each sound with a tutor, then put the word together.</p>
+      <Blend key={word.word} word={word}/>
+    </> : <div key={word.word}>
+      <Speech text={word.word} label="Hear the word to spell"/>
+      <OrderPractice prompt="Put the letters in order to spell the word." tiles={[letters[2], letters[0], letters[1]]}
+        answer={letters} hint={`The first letter is ${letters[0]}. Ask a tutor to say the word if audio is unavailable.`} onComplete={done}/>
+    </div>}
+    <Pager index={index} total={cvc.length} change={setIndex} label="word"/>
+  </>;
+}
+
+function Blend({ word }: { word: typeof cvc[number] }) {
+  const [blended, setBlended] = useState(false);
+  const entry = vocabulary.find(item => item.word === word.word);
+  return <>
+    <div className={`sound-row ${blended ? 'blended' : ''}`}>
+      {word.word.split('').map((letter, index) => <div className="sound-tile" key={index}>
+        <strong className="letterform">{letter}</strong>
+        <Speech kind="phoneme" text={word.sounds[index]} label={`Hear /${word.sounds[index]}/`} compact/>
+      </div>)}
+    </div>
+    <button type="button" className="primary" onClick={() => setBlended(!blended)}>{blended ? 'Separate letters' : 'Blend letters'}</button>
+    <p className="muted">Individual sounds require approved recordings.</p>
+    {blended && <div className="vocab-feature">
+      {entry?.imageId && <Picture id={entry.imageId} word={word.word}/>}
+      <div><p className="big-word">{word.word}</p><Speech text={word.word} label="Hear the whole word"/>
+        {entry?.sentence && <><p>{entry.sentence}</p><Speech text={entry.sentence} kind="sentence" compact/></>}
+      </div>
+    </div>}
+  </>;
+}
+
+const pictured = vocabulary.filter(item => item.imageId);
+
+function Vocabulary({ done }: { done: () => void }) {
+  const [category, setCategory] = useState('With pictures');
+  const [index, setIndex] = useState(0);
+  const [mode, setMode] = useState<'library' | 'picture' | 'memory'>('library');
+  const entries = category === 'With pictures' ? pictured : vocabulary.filter(item => item.category === category);
+  const entry = entries[index];
+  return <>
+    <div className="actions">
+      <button type="button" aria-pressed={mode === 'library'} onClick={() => setMode('library')}>Word library</button>
+      <button type="button" aria-pressed={mode === 'picture'} onClick={() => setMode('picture')}>Picture match</button>
+      <button type="button" aria-pressed={mode === 'memory'} onClick={() => setMode('memory')}>Memory cards</button>
+    </div>
+    {mode === 'memory' ? <MemoryPractice onComplete={done}/> : mode === 'picture' ? <PictureMatch done={done}/> : <>
+      <label className="field">Category
+        <select value={category} onChange={event => { setCategory(event.target.value); setIndex(0); }}>
+          {['With pictures', ...vocabularyCategories].map(item => <option key={item}>{item}</option>)}
+        </select>
+      </label>
+      <div className="vocab-feature" key={entry.id}>
+        {entry.imageId && <Picture id={entry.imageId} word={entry.word} allowModel/>}
+        <div>
+          <h2 className="big-word">{entry.word}</h2>
+          {entry.meaningMl && <p className="malayalam" lang="ml">{entry.meaningMl}</p>}
+          <Speech text={entry.word}/>
+          {entry.sentence && <><p>{entry.sentence}</p><Speech text={entry.sentence} kind="sentence" label="Hear sentence"/></>}
+        </div>
+      </div>
+      <Pager index={index} total={entries.length} change={setIndex} label="word"/>
+    </>}
+  </>;
+}
+
+function PictureMatch({ done }: { done: () => void }) {
+  const [index, setIndex] = useState(0);
+  const entry = pictured[index];
+  const options = [index, (index + 2) % pictured.length, (index + 5) % pictured.length]
+    .sort((a, b) => a - b).map(position => pictured[position].word);
+  return <>
+    {entry.imageId && <Picture key={entry.id} word={entry.meaningMl ?? entry.word} id={entry.imageId}/>}
+    <Quiz key={entry.id} questions={[{ id: entry.id, prompt: 'Choose the English word for the picture.', options,
+      answer: entry.word, hint: 'Think of where you might see it. Ask a tutor to describe the picture.' }]} onComplete={done}/>
+    <Pager index={index} total={pictured.length} change={setIndex} label="picture"/>
+  </>;
+}
+
+function Writing({ done }: { done: () => void }) {
+  const [letter, setLetter] = useState('A');
+  const options = [...alphabet.flatMap(({ letter }) => [letter, letter.toLowerCase()]), ...cvc.map(word => word.word)];
+  return <>
+    <label className="field print-hide">Letter or word <select value={letter} onChange={event => setLetter(event.target.value)}>
+      {options.map(value => <option key={value}>{value}</option>)}
+    </select></label>
+    <Trace key={letter} letter={letter}/>
+    <button type="button" className="primary print-hide" onClick={done}>Finish writing practice</button>
+  </>;
+}
+
+function Story() {
+  return <div className="story">
+    <h2>Anu’s rainy afternoon</h2>
+    <p>{oralStory}</p>
+    <Speech text={oralStory} kind="story" label="Hear the story"/>
+  </div>;
+}
+
+function Speaking({ done }: { done: () => void }) {
+  return <>
+    <div className="vocab-feature">
+      <Picture id="mango" word="Mango"/>
+      <div>
+        <h2>Describe the mango</h2>
+        <p>Listen and repeat. Then tell your tutor what colour it is and what it feels like.</p>
+        <Speech text="Mango" label="Hear mango"/>
+        <Speech text="This is a mango." kind="sentence" label="Hear example sentence"/>
+        <details><summary>Need a starting phrase?</summary><p>The mango is…</p></details>
+      </div>
+    </div>
+    <button type="button" className="primary" onClick={done}>Finish speaking practice</button>
+  </>;
+}
+
+function Pager({ index, total, change, label }: { index: number; total: number; change: (index: number) => void; label: string }) {
+  return <div className="actions pager">
+    <button type="button" disabled={index === 0} onClick={() => change(index - 1)}><ArrowLeft size={17}/> Previous</button>
+    <span aria-live="polite">{index + 1} of {total}</span>
+    <button type="button" disabled={index === total - 1} onClick={() => change(index + 1)}>Next {label} <ArrowRight size={17}/></button>
+  </div>;
+}
