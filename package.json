@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "setup": "node scripts/ensure-dependencies.cjs",
+    "predev": "npm run setup",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -23,7 +25,7 @@
     "postgres": "4.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "three": "0.183.2",
+    "three": "^0.183.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
