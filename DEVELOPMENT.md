@@ -17,9 +17,9 @@ Browser preview completion means an activity has been practised. Tutor observati
 ## Audio integration
 
 - The approved-recording manifest in `lib/audio.ts` accepts a content key such as `phoneme:k`, a locale, local source under `public/audio/`, and an approval state. Register a clip after review and redistribution clearance, then commit the media and manifest change. Draft recordings remain gated.
-- Whole words, letters, sentences and narration can use an on-device voice matching the activity locale. The preview uses en-GB. Controls show the unavailable state if a matching local voice is absent. Slow playback and volume apply to the next start or replay.
+- Whole words, letters, sentences and narration prefer an on-device voice matching the activity locale, then another local voice of the same language. The preview prefers en-GB. Voice loading waits briefly for voiceschanged. If local speech fails, the prepared lesson text can be sent to browser speech by explicitly choosing Try browser voice; the browser may use an online service. Never use that fallback for private learner or tutor-entered text. Slow playback and volume apply to the next start or replay.
 - The phoneme path requires an approved local recording. This branch ships with zero approved clips. CVC blending animates letters and plays the whole word separately.
-- Azure Speech integration, staff audio uploads, and child microphone access remain pending. There are no remote speech calls in the app.
+- Azure Speech integration, staff audio uploads, and child microphone access remain pending. There are no application-managed remote speech API calls; the explicit browser retry may use the browser's online speech provider.
 
 ## Database and authorization
 
