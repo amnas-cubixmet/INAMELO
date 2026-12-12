@@ -28,3 +28,5 @@ npm run test:e2e
 For available projects, validation, a protected Vercel preview, and the work still needed for production, see [Development](DEVELOPMENT.md), [Academic review](docs/ACADEMIC_REVIEW.md) and [Asset register](THIRD_PARTY_ASSETS.md).
 
 The illustrated story and protected draft editor are documented in [Story Studio](docs/STORY_STUDIO.md).
+
+For the pronunciation library, browser fallback, and protected recording reviews, see [Audio](docs/AUDIO.md).

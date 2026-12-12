@@ -186,3 +186,17 @@ summary { cursor: pointer; color: var(--teal); min-height: 44px; align-content: 
   .story-player .story-stage, .story-cover { grid-template-columns: 1fr; }
 }
 .story-video { margin: .8rem 0; }
+
+.speech-progress { display: block; width: min(100%, 16rem); margin: .35rem 0; accent-color: var(--teal); }
+.speech-options select { max-width: min(100%, 15rem); }
+.audio-dashboard .audio-stats { display: flex; gap: .7rem; flex-wrap: wrap; margin: 1rem 0; }
+.audio-dashboard .audio-stats .tile { min-width: 7rem; }
+.audio-dashboard input:not([type="file"]), .audio-dashboard textarea { border: 1px solid #a5b9ad; padding: .55rem; max-width: 100%; border-radius: .55rem; }
+.audio-dashboard > section + section { margin-top: 1rem; }
+.audio-dashboard audio { width: min(100%, 26rem); }
+.audio-dashboard .audio-rows { display: grid; gap: .4rem; }
+.audio-dashboard .audio-rows button { justify-content: space-between; flex-wrap: wrap; text-align: start; }
+.audio-dashboard label { overflow-wrap: anywhere; }
+.speech-options { min-width: 0; }
+.speech-options label { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+.speech-options select { min-width: 0; max-width: 100%; }

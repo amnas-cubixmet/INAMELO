@@ -66,8 +66,8 @@ export function StoryPlayer({ story, record = true }: { story: Story; record?: b
             return word ? <button key={position} className="story-inline-word" type="button"
               aria-pressed={wordId === word.id} onClick={() => setWordId(word.id)}>{token}</button> : token;
           })}</p>
-          <Speech kind="story" text={scene.narration} label="Hear this scene"/>
-          <details><summary>Malayalam help</summary><p lang="ml">{scene.malayalam}</p></details>
+          <Speech prepared={record} kind="story" text={scene.narration} label="Hear this scene"/>
+          <details><summary>Malayalam help</summary><p lang="ml">{scene.malayalam}</p><Speech prepared={record} kind="malayalam" locale="ml-IN" text={scene.malayalam} label="Hear Malayalam explanation" compact/></details>
         </div>
       </div>
       {record && !lowData && <div className="story-video">
@@ -91,20 +91,21 @@ export function StoryPlayer({ story, record = true }: { story: Story; record?: b
             alt={selected.label} width={270} height={180} sizes="270px"/>}
           <div>
             <p lang="ml">{selected.meaning}</p>
-            <Speech kind="word" text={selected.label} label={`Hear ${selected.label}`}/>
+            <Speech prepared={record} kind="malayalam" locale="ml-IN" text={selected.meaning} label="Hear Malayalam meaning" compact/>
+            <Speech prepared={record} kind="word" text={selected.label} label={`Hear ${selected.label}`}/>
             <p>{selected.example}</p>
-            <Speech kind="sentence" text={selected.example} label="Hear example sentence" compact/>
+            <Speech prepared={record} kind="sentence" text={selected.example} label="Hear example sentence" compact/>
             <p>Related words. {selected.related.join(', ')}.</p>
           </div>
         </div>
       </section>}
     </>}
 
-    {mode === 'quiz' && <Quiz questions={story.questions} onComplete={complete}/>}
-    {mode === 'order' && <OrderPractice prompt="Put the scenes in the order they happen." tiles={[...order.slice(1), order[0]]}
+    {mode === 'quiz' && <Quiz prepared={record} questions={story.questions} onComplete={complete}/>}
+    {mode === 'order' && <OrderPractice prepared={record} prompt="Put the scenes in the order they happen." tiles={[...order.slice(1), order[0]]}
       answer={order} hint={`Start with the scene called “${order[0]}”.`} onComplete={complete}/>}
     {mode === 'retell' && <div className="practice"><h3>Tell the story in your own words</h3><p>{story.retell}</p>
-      <Speech kind="instruction" text={story.retell} label="Hear retelling instructions"/>
+      <Speech prepared={record} kind="instruction" text={story.retell} label="Hear retelling instructions"/>
       <p>Ask a tutor to listen and give feedback.</p><button type="button" className="primary" onClick={complete}>Mark practice complete</button>
     </div>}
     {practised && <p role="status">{record ? 'Story practice saved in this browser.' : 'Practice complete in this draft preview.'}</p>}

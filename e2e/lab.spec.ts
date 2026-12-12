@@ -143,6 +143,7 @@ test('speech controls follow playback and cancel previous speech on navigation',
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: PreviewUtterance });
   });
   await page.goto('/learn/alphabet');
+  await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
   await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
   await page.getByRole('button', { name: 'Pause Hear letter name', exact: true }).click();
   await page.getByRole('button', { name: 'Resume Hear letter name', exact: true }).click();
@@ -150,7 +151,7 @@ test('speech controls follow playback and cancel previous speech on navigation',
   await page.getByRole('link', { name: 'All activities' }).click();
   await expect(page.getByRole('heading', { name: 'Junior Foundation Learning Lab' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __speechEvents: string[] }).__speechEvents))
-    .toEqual(['The letter A.', 'paused', 'resumed', 'cancelled', 'Apple', 'cancelled']);
+    .toEqual(['The letter A.', 'paused', 'resumed', 'cancelled']);
 });
 
 
@@ -164,6 +165,7 @@ test('speech uses an alternate local English voice without requiring en-GB', asy
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
   });
   await page.goto('/learn/alphabet');
+  await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
   await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pause Hear letter name', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-voice-locale', 'en-IN');
@@ -183,10 +185,12 @@ test('late local voices load and missing local voices offer explicit browser ret
     Object.defineProperty(window, 'loadLocalVoice', { value: () => { voices = [{lang: 'en-US', localService: true}]; engine.dispatchEvent(new Event('voiceschanged')); } });
   });
   await page.goto('/learn/alphabet');
+  await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
   await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
   await page.evaluate(() => (window as unknown as { loadLocalVoice: () => void }).loadLocalVoice());
   await expect(page.getByRole('button', { name: 'Pause Hear letter name', exact: true })).toBeVisible();
   await page.reload();
+  await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
   await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Try browser voice', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Try browser voice', exact: true }).click();

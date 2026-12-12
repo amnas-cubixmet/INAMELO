@@ -16,10 +16,7 @@ Browser preview completion means an activity has been practised. Tutor observati
 
 ## Audio integration
 
-- The approved-recording manifest in `lib/audio.ts` accepts a content key such as `phoneme:k`, a locale, local source under `public/audio/`, and an approval state. Register a clip after review and redistribution clearance, then commit the media and manifest change. Draft recordings remain gated.
-- Whole words, letters, sentences and narration prefer an on-device voice matching the activity locale, then another local voice of the same language. The preview prefers en-GB. Voice loading waits briefly for voiceschanged. If local speech fails, the prepared lesson text can be sent to browser speech by explicitly choosing Try browser voice; the browser may use an online service. Never use that fallback for private learner or tutor-entered text. Slow playback and volume apply to the next start or replay.
-- The phoneme path requires an approved local recording. This branch ships with zero approved clips. CVC blending animates letters and plays the whole word separately.
-- Azure Speech integration, staff audio uploads, and child microphone access remain pending. There are no application-managed remote speech API calls; the explicit browser retry may use the browser's online speech provider.
+The adult-review preview uses the local MP3 library before browser speech. Staff can preview, upload and review replacement audio in the private dashboard. Isolated phoneme playback stays gated on approval. [Review workflow and inventory](docs/AUDIO.md)
 
 ## Database and authorization
 
@@ -30,7 +27,7 @@ psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/001_foundation.sql
 psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/seed-fictional.sql
 ```
 
-Apply migrations once using the schema owner. The fictional seed can be rerun. The existing learning and tutor pages work without a database connection. The opt-in Story Studio uses PostgreSQL for private drafts. See [Story Studio](docs/STORY_STUDIO.md). The migration denies default public access and includes relationships, review fields, publication constraints and audit record structure. A future server integration must enforce role ownership and per-record access, reviewer permissions, publication transitions, consent and retention. The schema owner is for migrations. Use a least-privileged runtime role after implementing access control.
+Apply migrations once using the schema owner. The fictional seed can be rerun. The existing learning and tutor pages work without a database connection. The opt-in Story Studio uses PostgreSQL for private drafts and the audio dashboard uses it for replacement recordings and reviews. See [Story Studio](docs/STORY_STUDIO.md). The migration denies default public access and includes relationships, review fields, publication constraints and audit record structure. A future server integration must enforce role ownership and per-record access, reviewer permissions, publication transitions, consent and retention. The schema owner is for migrations. Use a least-privileged runtime role after implementing access control.
 
 ## Protected preview deployment
 

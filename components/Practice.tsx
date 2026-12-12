@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import { hasCorrectOrder } from '../lib/activities.mjs';
+import { prompts } from '../lib/audio-assets/requirements.mjs';
 import { Speech } from './Speech';
 
-type Question = { id: string; prompt: string; options: string[]; answer: string; hint: string; audio?: string };
+type Question = { id: string; prompt: string; options: string[]; answer: string; hint: string; audio?: string; audioKind?: 'instruction' | 'dialogue' };
 
-export function Quiz({ questions, onComplete }: { questions: Question[]; onComplete?: () => void }) {
+export function Quiz({ questions, onComplete, prepared = true }: { questions: Question[]; onComplete?: () => void; prepared?: boolean }) {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState('');
   const [hint, setHint] = useState(false);
@@ -29,8 +30,9 @@ export function Quiz({ questions, onComplete }: { questions: Question[]; onCompl
   return <div className="practice">
     <p className="step">Question {index + 1} of {questions.length}</p>
     <h3>{question.prompt}</h3>
-    {question.audio && <><Speech kind="instruction" text={question.audio} label="Play instruction"/>
-      <details><summary>Read the instruction</summary><p>{question.audio}</p></details></>}
+    <Speech prepared={prepared} kind={question.audioKind ?? 'instruction'} text={question.audio ?? question.prompt} label={question.audioKind === 'dialogue' ? 'Hear the dialogue' : 'Play instruction'} compact/>
+    {question.audio && <details><summary>Read the instruction</summary><p>{question.audio}</p></details>}
+    {question.audioKind === 'dialogue' && correct && <Speech prepared={prepared} kind="dialogue" text={question.answer} label="Hear the response" compact/>}
     <div className="choices" aria-label="Answer choices">
       {question.options.map(option => <button type="button" key={option} disabled={correct}
         className={selected === option ? (correct ? 'correct' : 'attempted') : ''} onClick={() => select(option)}>{option}</button>)}
@@ -44,8 +46,8 @@ export function Quiz({ questions, onComplete }: { questions: Question[]; onCompl
   </div>;
 }
 
-export function OrderPractice({ prompt, tiles, answer, hint, onComplete }: {
-  prompt: string; tiles: string[]; answer: string[]; hint: string; onComplete?: () => void;
+export function OrderPractice({ prompt, tiles, answer, hint, onComplete, prepared = true }: {
+  prompt: string; tiles: string[]; answer: string[]; hint: string; onComplete?: () => void; prepared?: boolean;
 }) {
   const [selected, setSelected] = useState<number[]>([]);
   const [result, setResult] = useState<'correct' | 'retry'>();
@@ -59,6 +61,7 @@ export function OrderPractice({ prompt, tiles, answer, hint, onComplete }: {
 
   return <div className="practice">
     <h3>{prompt}</h3>
+    <Speech prepared={prepared} kind="instruction" text={prompt} label="Play instruction" compact/>
     <p>Choose tiles in order. Select a tile again to remove it.</p>
     <div className="sequence" aria-label="Your sequence">
       {selected.length ? selected.map((tile, index) => <button key={tile} type="button" disabled={result === 'correct'}
@@ -100,6 +103,7 @@ export function MemoryPractice({ onComplete }: { onComplete: () => void }) {
 
   return <div className="practice">
     <h3>Find the matching words</h3>
+    <Speech kind="instruction" text={prompts.memory} label="Play instruction" compact/>
     <p>Turn over two cards. Remember where each word is when the cards are turned back.</p>
     <div className="memory-grid" aria-label="Memory cards">
       {cards.map((word, index) => {
