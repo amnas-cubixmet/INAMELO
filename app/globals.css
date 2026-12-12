@@ -162,3 +162,27 @@ summary { cursor: pointer; color: var(--teal); min-height: 44px; align-content: 
 .memory-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; width: min(100%, 400px); }
 .memory-grid button { min-height: 62px; background: #e8f2ec; }
 .memory-grid button.revealed { background: #f7e7c5; color: var(--ink); opacity: 1; }
+
+.story-cover { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; background: #edf7ef; border-radius: 1rem; margin-bottom: 1.2rem; text-decoration: none; color: var(--petrol); }
+.story-cover img { width: 100%; }
+.story-cover div { padding: clamp(1rem, 4vw, 2rem); align-self: center; }
+.story-cover span { display: flex; align-items: center; gap: .45rem; font-weight: 700; }
+.story-player .story-stage { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(.9rem, 3vw, 2rem); align-items: center; }
+.story-scene-image { border-radius: 1rem; width: 100%; }
+.story-scene-copy { min-width: 0; }
+.story-line { font: 600 clamp(1.35rem, 4vw, 2rem)/1.55 var(--heading); }
+.story-inline-word { display: inline; min-inline-size: 0; min-block-size: 44px; margin-inline: .03em; padding: .12em .25em; border: 0; border-bottom: 2px solid var(--teal); border-radius: .35em; background: #e7f3ec; font: inherit; }
+.story-player .check { width: fit-content; padding-bottom: .4rem; }
+.story-navigation { justify-content: space-between; padding-top: .55rem; }
+.story-word img { border-radius: .75rem; }
+.story-video video { display: block; width: min(100%, 600px); border-radius: .75rem; }
+.story-video > summary, .story-video summary svg { vertical-align: middle; }
+.studio fieldset { margin: 1rem 0; border: 1px solid var(--line); border-radius: .85rem; min-width: 0; }
+.studio label { display: grid; gap: .2rem; margin: .45rem 0; }
+.studio input, .studio textarea { min-width: 0; max-width: 100%; padding: .45rem; font: inherit; color: inherit; }
+.studio textarea { resize: vertical; }
+.studio-preview { margin-top: 1.4rem; }
+@media (max-width: 760px) {
+  .story-player .story-stage, .story-cover { grid-template-columns: 1fr; }
+}
+.story-video { margin: .8rem 0; }

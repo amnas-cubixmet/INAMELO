@@ -20,6 +20,11 @@ export function TutorPreview() {
     <p className="preview-notice">Assignments, observations and lesson plans are stored in this browser for adult testing.</p>
     <div className="tutor-grid">
       <section className="panel">
+        <h2>Illustrated storytelling</h2>
+        <p>Read each scene aloud, pause for the target words, then ask the learner to put the scenes in order and retell the story.</p>
+        <Link className="primary" href="/learn/stories/anu-and-the-apple">Launch Anu and the Apple</Link>
+      </section>
+      <section className="panel">
         <h2>Skill observations</h2>
         <div className="tutor-list">{availableSkills.map(([skill]) => <label key={skill}>
           <span>{skill}</span>
