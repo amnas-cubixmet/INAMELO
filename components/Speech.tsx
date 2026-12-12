@@ -1,8 +1,69 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-import {Volume2,Square} from 'lucide-react';
-export function Speech({text,label}:{text:string,label?:string}){
-const [playing,setPlaying]=useState(false);const [slow,setSlow]=useState(false);const [message,setMessage]=useState('');const current=useRef<SpeechSynthesisUtterance|null>(null);
-useEffect(()=>()=>{if(current.current&&typeof window!=='undefined'&&'speechSynthesis' in window){current.current.onend=null;current.current.onerror=null;window.speechSynthesis.cancel();current.current=null;}},[text]);
-function play(){if(!('speechSynthesis' in window)){setMessage('Speech playback unavailable on this device.');return}const synth=window.speechSynthesis;if(playing){synth.cancel();current.current=null;setPlaying(false);return} synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=slow?.65:.9;const voice=synth.getVoices().find(v=>v.lang==='en-GB'&&v.localService);if(voice)u.voice=voice;current.current=u;setMessage('');u.onstart=()=>setPlaying(true);u.onend=()=>{if(current.current===u){setPlaying(false);current.current=null}};u.onerror=(e)=>{if(current.current===u){setPlaying(false);current.current=null;if(e.error!=='canceled'&&e.error!=='interrupted')setMessage('Audio could not play. Try again.')}};synth.speak(u)}
-return <div className="speech"><button type="button" className={playing?'playing':''} onClick={play} aria-label={playing?'Stop speech':label||'Hear '+text}>{playing?<Square size={18}/>:<Volume2 size={20}/>} {playing?'Stop':label||'Listen'}</button><label><input type="checkbox" checked={slow} onChange={e=>setSlow(e.target.checked)}/> Slow</label><small role="status">{message||'Draft browser speech · not phoneme instruction'}</small></div>}
+
+import { useEffect, useRef, useState } from 'react';
+import { AudioLines, LoaderCircle, Pause, Play, RotateCcw, Square, Volume2 } from 'lucide-react';
+import { approvedSource, startSpeech, type SpeechKind } from '../lib/audio';
+
+export function Speech({ text, label, kind = 'word', locale = 'en-GB', compact = false }: {
+  text: string;
+  label?: string;
+  kind?: SpeechKind;
+  locale?: string;
+  compact?: boolean;
+}) {
+  return <SpeechControl key={JSON.stringify([text, kind, locale])} {...{ text, label, kind, locale, compact }}/>;
+}
+
+function SpeechControl({ text, label, kind, locale, compact }: {
+  text: string; label?: string; kind: SpeechKind; locale: string; compact: boolean;
+}) {
+  const [state, setState] = useState<'loading' | 'playing' | 'paused' | 'idle' | 'error'>('idle');
+  const [slow, setSlow] = useState(false);
+  const [volume, setVolume] = useState(0.8);
+  const [message, setMessage] = useState('');
+  const control = useRef<ReturnType<typeof startSpeech>>(undefined);
+  const alive = useRef(true);
+  const source = approvedSource(kind, text, locale);
+  const unavailable = kind === 'phoneme' && !source;
+  const playing = state === 'playing';
+  const paused = state === 'paused';
+  const loading = state === 'loading';
+  const listen = label ?? `Hear ${text}`;
+
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; control.current?.stop(); };
+  }, []);
+
+  function play() {
+    control.current = startSpeech({
+      text, kind, locale, slow, volume, source,
+      onState(next, error) {
+        if (!alive.current) return;
+        setState(next);
+        setMessage(error ?? '');
+      },
+    });
+  }
+
+  return <div className={compact ? 'speech compact' : 'speech'}>
+    <div className="speech-actions">
+      <button type="button" className="speech-button" disabled={unavailable}
+        onClick={() => playing || paused ? control.current?.toggle() : loading ? control.current?.stop() : play()}
+        aria-label={playing ? `Pause ${listen}` : paused ? `Resume ${listen}` : loading ? 'Cancel loading audio' : listen}>
+        {playing ? <Pause size={18}/> : paused ? <Play size={18}/> : loading ? <LoaderCircle size={18} className="spin"/> : <Volume2 size={18}/>}
+        {playing ? 'Pause' : paused ? 'Resume' : loading ? 'Cancel' : label ?? (compact ? 'Listen' : listen)}
+        {playing && <AudioLines className="wave" size={18} aria-hidden="true"/>}
+      </button>
+      {(playing || paused) && <button type="button" onClick={() => control.current?.stop()} aria-label={`Stop ${listen}`}><Square size={15}/></button>}
+      {!compact && !unavailable && <button type="button" onClick={play} disabled={loading} aria-label={`Replay ${listen}`}><RotateCcw size={16}/></button>}
+    </div>
+    {!compact && !unavailable && <div className="speech-options">
+      <label><input type="checkbox" checked={slow} onChange={event => setSlow(event.target.checked)}/> Slow</label>
+      <label>Volume <input type="range" min="0" max="1" step="0.1" value={volume} onChange={event => setVolume(Number(event.target.value))}/></label>
+    </div>}
+    {(!compact || message || loading) && <small role="status">
+      {message || (loading ? 'Loading audio…' : unavailable ? 'Approved recording pending' : source ? 'Approved recording' : 'Draft on-device speech')}
+    </small>}
+  </div>;
+}

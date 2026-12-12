@@ -1,0 +1,28 @@
+# INAMELO Learning & Development
+
+**Learning at your own rhythm.**
+
+**പഠനം സ്വന്തം താളത്തിൽ.**
+
+The Junior Foundation Learning Lab is a working adult-review environment for foundational English. It includes 12 activity areas and a same-browser tutor workspace for one fictional learner.
+
+## Run locally
+
+Use Node.js 22 or newer.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [Learning Lab](http://localhost:3000/learn) or [Tutor Preview](http://localhost:3000/tutor/dashboard). The preview uses browser-local fictional data and requires no credentials.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+For available projects, validation, a protected Vercel preview, and the work still needed for production, see [Development](DEVELOPMENT.md), [Academic review](docs/ACADEMIC_REVIEW.md) and [Asset register](THIRD_PARTY_ASSETS.md).
