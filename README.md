@@ -30,3 +30,5 @@ For available projects, validation, a protected Vercel preview, and the work sti
 The illustrated story and protected draft editor are documented in [Story Studio](docs/STORY_STUDIO.md).
 
 For the pronunciation library, browser fallback, and protected recording reviews, see [Audio](docs/AUDIO.md).
+
+See [Junior Foundation modules](docs/JUNIOR_FOUNDATION.md) for the six lesson routes, tutor workflow and content review.

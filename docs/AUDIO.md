@@ -7,18 +7,19 @@ Standard lesson controls play same-origin MP3 first. All clips include play, pau
 | Category | Required | Generated draft MP3s | Missing |
 | --- | ---: | ---: | ---: |
 | Letter names | 26 | 26 | 0 |
-| Isolated lesson sounds | 27 | 23 | 4 |
-| Words, including 351 vocabulary items, spelling examples and CVC words | 421 | 421 | 0 |
-| Sentences | 21 | 21 | 0 |
-| Story narration | 7 | 7 | 0 |
-| Instructions | 26 | 26 | 0 |
-| Conversation lines | 8 | 8 | 0 |
-| Malayalam meanings and scene explanations | 24 | 24 | 0 |
-| **Total** | **560** | **556** | **4** |
+| Sound targets, including existing sound clusters | 33 | 23 | 10 |
+| Words | 431 | 431 | 0 |
+| Sentences | 182 | 182 | 0 |
+| Story narration | 12 | 12 | 0 |
+| Instructions | 45 | 45 | 0 |
+| Conversation lines | 32 | 32 | 0 |
+| Malayalam meanings and explanations | 166 | 166 | 0 |
+| **Total** | **927** | **917** | **10** |
 
-The checked-in library contains zero academically approved clips. The 23 isolated sound experiments and four missing samples remain unavailable on learner controls. Academic staff must supply and approve suitable MP3 recordings before those controls enable. The missing isolated sounds are /b/, /d/, /ɡ/ and /dʒ/. The isolated drafts use explicit offline phoneme synthesis and are available only in the authenticated review dashboard. Preserve the distinction between the name of a letter, its context-specific sound and the spoken word.
+The checked-in library contains zero academically approved clips. The 23 isolated draft sound experiments are restricted to staff. The ten sound targets without a file are /b/, /d/, /ɡ/, /dʒ/, /əʊ/, /ʃ/, /tʃ/, /θ/, /iː/ and the /j/ + /uː/ sequence in *unicorn*. Staff must upload and approve a suitable recording before any isolated sound becomes playable. Letter names, words and sentences are separately recorded.
 
-The preview includes the existing reading passage, oral story, and all six illustrated story scenes. English and Malayalam scene audio play separately from the captioned video. The configuration stores no personal learner data.
+New modules use a single bundled English voice and local Malayalam clips for help. The lessons retain the existing application-controlled playback engine and slow mode for expanded controls, and the alphabet grid retains its compact one-button controls. The English word voice uses American English. IPA examples can differ by accent and remain draft, particularly the short-o and long-o examples.
+
 
 ## Rights and reproduction
 

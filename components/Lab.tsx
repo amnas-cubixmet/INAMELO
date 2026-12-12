@@ -6,7 +6,11 @@ import Image from 'next/image';
 import { appleStory, artwork } from '../lib/story/catalogue';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { activities, decodableText, draftSoundExamples, oralStory, orderActivities } from '../lib/activities.mjs';
-import { alphabetPicture } from '../lib/alphabet-pictures.mjs';
+import { alphabetVocabulary } from '../lib/foundation/words.mjs';
+import { morningStory } from '../lib/foundation/lessons.mjs';
+import { FoundationGuide } from './FoundationGuide';
+import { FoundationPicture } from './FoundationPicture';
+import { Demonstratives, GreetingsLesson, PhonicsLesson, VowelsLesson } from './FoundationLessons';
 import { alphabet, choices, cvc } from '../lib/content.mjs';
 import { markComplete, usePreview } from '../lib/preview';
 import { vocabulary, vocabularyCategories } from '../lib/vocabulary.mjs';
@@ -21,7 +25,11 @@ export default function Lab({ area }: { area: string }) {
   const done = () => markComplete(area);
   return <section className="panel">
     {area === 'alphabet' && <Alphabet done={done}/>}
-    {area === 'phonics' && <Quiz questions={activities.phonics} onComplete={done}/>}
+    {area === 'phonics' && <PhonicsLesson done={done}/>}
+    {area === 'vowels-consonants' && <VowelsLesson done={done}/>}
+    {area === 'greetings' && <GreetingsLesson done={done}/>}
+    {area === 'this-that' && <Demonstratives plural={false} done={done}/>}
+    {area === 'these-those' && <Demonstratives plural done={done}/>}
     {area === 'words' && <WordWorkshop done={done}/>}
     {area === 'listening' && <Quiz questions={activities.listening} onComplete={done}/>}
     {area === 'vocabulary' && <Vocabulary done={done}/>}
@@ -38,6 +46,10 @@ export default function Lab({ area }: { area: string }) {
         <Image src={artwork.garden} width={623} height={414} sizes="(max-width: 760px) 100vw, 400px" alt=""/>
         <div><h2>{appleStory.title}</h2><p>Six illustrated scenes with words to explore.</p><span>Open story <ArrowRight size={18}/></span></div>
       </Link>
+      <Link className="story-cover" href={`/learn/stories/${morningStory.id}`}>
+        <Image src="/foundation/wake.webp" width={620} height={410} sizes="(max-width: 760px) 100vw, 400px" alt=""/>
+        <div><h2>{morningStory.title}</h2><p>{morningStory.objective}</p><span>Open story <ArrowRight size={18}/></span></div>
+      </Link>
       <Story/><OrderPractice {...orderActivities.stories} onComplete={done}/>
     </>}
     {area === 'speaking' && <Speaking done={done}/>}
@@ -47,6 +59,7 @@ export default function Lab({ area }: { area: string }) {
       <Quiz questions={activities.conversation.map(question => ({ ...question, audio: question.prompt.replace('Shopkeeper: ', ''), audioKind: 'dialogue' as const }))} onComplete={done}/>
     </>}
     {area === 'understanding' && <><Story/><Quiz questions={activities.understanding} onComplete={done}/></>}
+    <FoundationGuide area={area} onComplete={done}/>
     {completed.includes(area) && <p className="completion"><Check size={17}/> Practice saved in this browser</p>}
   </section>;
 }
@@ -54,7 +67,7 @@ export default function Lab({ area }: { area: string }) {
 function Alphabet({ done }: { done: () => void }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<'explore' | 'match'>('explore');
-  const entry = alphabet[index];
+  const entry = alphabetVocabulary[index];
   const sounds = draftSoundExamples[entry.letter as keyof typeof draftSoundExamples];
   const questions = alphabet.map(({ letter }, position) => ({
     id: letter, prompt: `Which small letter matches ${letter}?`, answer: letter.toLowerCase(),
@@ -85,20 +98,21 @@ function Alphabet({ done }: { done: () => void }) {
         </article>)}
       </div>
       <h2>Spelling examples</h2>
-      <p className="muted">Explore the focus letter in five words.{entry.letter === 'X' && ' Look for X inside or at the end.'}</p>
+      <p className="muted">{entry.letter === 'X' ? 'Find X at the beginning or at the end of each word.' : 'Look for this letter at the beginning of each word.'}</p>
       <div className="alphabet-words" aria-label="Spelling examples">
-        {entry.words.map(word => {
-          const picture = alphabetPicture(word);
-          return <article className="alphabet-word" key={word}>
-            {picture ? <span className="alphabet-word-picture" aria-hidden="true" style={{
-              backgroundImage: `url(${picture.source})`,
-              backgroundSize: `500% ${picture.rows * 100}%`,
-              backgroundPosition: `${picture.x}% ${picture.y}%`,
-            }}/> : <span className="alphabet-picture-pending">Image pending</span>}
-            <strong>{word}</strong>
-            <Speech text={word} label={`Hear ${word}`} singleRecording/>
-          </article>;
-        })}
+        {entry.words.map(item => <article className="alphabet-word" key={item.word}>
+          <FoundationPicture word={item.word}/>
+          <strong>{item.word}</strong>
+          <Speech text={item.word} label={`Hear ${item.word}`} singleRecording/>
+          <details><summary>Meaning and example</summary>
+            <p lang="ml">{item.malayalam}</p>
+            <Speech kind="malayalam" locale="ml-IN" text={item.malayalam} label="Hear Malayalam meaning" singleRecording/>
+            <p>{item.sentence}</p>
+            <Speech kind="sentence" text={item.sentence} label="Hear the example sentence" singleRecording/>
+            <p className="muted">{item.phonics}</p>
+            {item.word === 'Apple' && <Picture id="apple" word="apple" allowModel/>}
+          </details>
+        </article>)}
       </div>
     </>}
   </>;

@@ -29,14 +29,14 @@ const readApproval = () => approved;
 const emptyApproval = () => empty;
 const skipApproval = () => () => {};
 
-type Props = { text: string; label?: string; kind?: SpeechKind; locale?: string; compact?: boolean; prepared?: boolean; singleRecording?: boolean };
+type Props = { text: string; label?: string; kind?: SpeechKind; locale?: string; compact?: boolean; prepared?: boolean; singleRecording?: boolean; recordingOnly?: boolean };
 type Choice = 'recording' | 'en-GB' | 'en-IN' | 'en-US' | 'ml-IN';
 
-export function Speech({ text, label, kind = 'word', locale = 'en-GB', compact = false, prepared = true, singleRecording = false }: Props) {
-  return <SpeechControl key={JSON.stringify([text, kind, locale])} {...{ text, label, kind, locale, compact, prepared, singleRecording }}/>;
+export function Speech({ text, label, kind = 'word', locale = 'en-GB', compact = false, prepared = true, singleRecording = false, recordingOnly = false }: Props) {
+  return <SpeechControl key={JSON.stringify([text, kind, locale])} {...{ text, label, kind, locale, compact, prepared, singleRecording, recordingOnly }}/>;
 }
 
-function SpeechControl({ text, label, kind, locale, compact, prepared, singleRecording }: Required<Omit<Props, 'label'>> & Pick<Props, 'label'>) {
+function SpeechControl({ text, label, kind, locale, compact, prepared, singleRecording, recordingOnly }: Required<Omit<Props, 'label'>> & Pick<Props, 'label'>) {
   const [state, setState] = useState<'loading' | 'playing' | 'paused' | 'idle' | 'error'>('idle');
   const [slow, setSlow] = useState(false);
   const [volume, setVolume] = useState(0.8);
@@ -49,7 +49,8 @@ function SpeechControl({ text, label, kind, locale, compact, prepared, singleRec
   const clip = findClip(kind, text);
   const approval = useSyncExternalStore(clip ? watchApproval : skipApproval, readApproval, emptyApproval);
   const reviewed = Boolean(clip && approval.has(clip.id));
-  const unavailable = kind === 'phoneme' ? !reviewed : singleRecording && !(clip?.pack || reviewed);
+  const fixedRecording = singleRecording || recordingOnly;
+  const unavailable = kind === 'phoneme' ? !reviewed : fixedRecording && !(clip?.pack || reviewed);
   const source = choice === 'recording' && clip && !unavailable ? `/api/audio/${clip.id}` : undefined;
   const playing = state === 'playing';
   const paused = state === 'paused';
@@ -58,9 +59,9 @@ function SpeechControl({ text, label, kind, locale, compact, prepared, singleRec
 
   useEffect(() => {
     alive.current = true;
-    if (!singleRecording) primeBrowserVoices();
+    if (!fixedRecording) primeBrowserVoices();
     return () => { alive.current = false; control.current?.stop(); };
-  }, [singleRecording]);
+  }, [fixedRecording]);
 
   function play(allowOnline = online, selected = choice) {
     if (unavailable) return;
@@ -107,7 +108,7 @@ function SpeechControl({ text, label, kind, locale, compact, prepared, singleRec
     </div>
     {source && (playing || paused || progress > 0) && <progress className="speech-progress" value={progress} max={1} aria-label="Audio playback progress"/>}
     {!compact && !unavailable && <div className="speech-options">
-      {kind !== 'phoneme' && <label>Voice <select value={choice} onChange={event => {
+      {kind !== 'phoneme' && !recordingOnly && <label>Voice <select value={choice} onChange={event => {
         control.current?.stop();
         setChoice(event.target.value as Choice);
         setOnline(false);
@@ -122,7 +123,7 @@ function SpeechControl({ text, label, kind, locale, compact, prepared, singleRec
       <label><input type="checkbox" checked={slow} onChange={event => setSlow(event.target.checked)}/> Slow</label>
       <label>Volume <input type="range" min="0" max="1" step="0.1" value={volume} onChange={event => setVolume(Number(event.target.value))}/></label>
     </div>}
-    {state === 'error' && !unavailable && kind !== 'phoneme' && <div className="speech-options">
+    {state === 'error' && !unavailable && kind !== 'phoneme' && !recordingOnly && <div className="speech-options">
       {source ? <button type="button" onClick={() => {
         const device = kind === 'malayalam' ? 'ml-IN' : locale === 'en-IN' || locale === 'en-US' ? locale : 'en-GB';
         setChoice(device);
@@ -133,7 +134,7 @@ function SpeechControl({ text, label, kind, locale, compact, prepared, singleRec
       </>}
     </div>}
     {(!compact || message || loading || online) && <small role="status">
-      {message || (loading ? 'Loading audio…' : unavailable ? 'Approved recording pending' :
+      {message || (loading ? 'Loading audio…' : unavailable ? (kind === 'phoneme' ? 'Approved recording pending' : 'Audio pending') :
         reviewed && source ? 'Approved recording' : source ? `Draft generated audio · ${clip?.locale}` : online ? 'Draft browser speech (may be online)' : 'Draft on-device speech')}
     </small>}
   </div>;

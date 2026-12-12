@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-test('all twelve areas and their pages render within supported widths', async ({ page }, info) => {
+test('all sixteen areas and their pages render within supported widths', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/learn');
   await expect(page.getByRole('heading', { name: 'Junior Foundation Learning Lab' })).toBeVisible();
   const links = page.locator('.world-grid a');
-  await expect(links).toHaveCount(12);
+  await expect(links).toHaveCount(16);
   const areas = await links.evaluateAll(items => items.map(item => item.getAttribute('href')!));
   for (const width of info.project.name === 'mobile' ? [320, 360, 390, 430] : [768, 1280]) {
     await page.setViewportSize({ width, height: 760 });
