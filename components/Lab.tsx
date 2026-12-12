@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { appleStory, artwork } from '../lib/story/catalogue';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { activities, decodableText, draftSoundExamples, oralStory, orderActivities } from '../lib/activities.mjs';
 import { alphabet, choices, cvc } from '../lib/content.mjs';
@@ -27,7 +30,13 @@ export default function Lab({ area }: { area: string }) {
     </>}
     {area === 'writing' && <Writing done={done}/>}
     {area === 'sentences' && <OrderPractice {...orderActivities.sentences} onComplete={done}/>}
-    {area === 'stories' && <><Story/><OrderPractice {...orderActivities.stories} onComplete={done}/></>}
+    {area === 'stories' && <>
+      <Link className="story-cover" href={`/learn/stories/${appleStory.id}`}>
+        <Image src={artwork.garden} width={623} height={414} sizes="(max-width: 760px) 100vw, 400px" alt=""/>
+        <div><h2>{appleStory.title}</h2><p>Six illustrated scenes with words to explore.</p><span>Open story <ArrowRight size={18}/></span></div>
+      </Link>
+      <Story/><OrderPractice {...orderActivities.stories} onComplete={done}/>
+    </>}
     {area === 'speaking' && <Speaking done={done}/>}
     {area === 'conversation' && <>
       <p className="step">Buying fruit · Role-play</p>

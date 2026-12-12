@@ -30,7 +30,7 @@ psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/001_foundation.sql
 psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -f db/seed-fictional.sql
 ```
 
-Apply migrations once using the schema owner. The fictional seed can be rerun. The preview itself has no database connection. The migration denies default public access and includes relationships, review fields, publication constraints and audit record structure. A future server integration must enforce role ownership and per-record access, reviewer permissions, publication transitions, consent and retention. The schema owner is for migrations. Use a least-privileged runtime role after implementing access control.
+Apply migrations once using the schema owner. The fictional seed can be rerun. The existing learning and tutor pages work without a database connection. The opt-in Story Studio uses PostgreSQL for private drafts. See [Story Studio](docs/STORY_STUDIO.md). The migration denies default public access and includes relationships, review fields, publication constraints and audit record structure. A future server integration must enforce role ownership and per-record access, reviewer permissions, publication transitions, consent and retention. The schema owner is for migrations. Use a least-privileged runtime role after implementing access control.
 
 ## Protected preview deployment
 
