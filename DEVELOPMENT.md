@@ -1,0 +1,8 @@
+# INAMELO Junior Foundation: development preview
+Run Node 22+, npm install, npm run dev. Open /learn. Run npm run typecheck, npm test, npm run build, npx playwright install chromium, npm run test:e2e. For Vercel use Next.js preset after build and safety review. No secrets required for this preview.
+## Implemented source
+App Router, responsive brand palette, 26-letter catalogue with 130 spelling examples (draft), six CVC examples with separate whole-word speech, three vocabulary categories, matching game with retry and completion, SVG pointer tracing with undo/reset, draft browser speech and validation schemas. No real user records or persistent storage.
+## Limitations / gates
+Adult-only development preview, not a completed Junior Foundation course. No approved phoneme recordings, reviewed illustrations, 3D models, 300-word library, full phonics progression, story engine, tutor/parent/admin portal, database connection, authentication/authorization, real-time classroom, scheduling, finance, PWA or production deployment. No real child data or voice collection. Browser TTS varies by device and is not used for phonemes. No handwriting scoring. Tracing has no verified stroke order. Font files not bundled. Draft content is visible solely for adult review; block real learner onboarding until authentication, guardian controls and academic approval are implemented. Public repo; do not add secrets. Review all vocabulary, sound mappings, accent and letterforms with qualified staff. Verify dependencies, generate lockfile and run automated tests before merge.
+## Test report
+Tests authored, not executed in the connector environment. CI/build results must be checked independently. Technical tests are not academic approval.

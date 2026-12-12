@@ -1,0 +1,2 @@
+# Asset register
+No external illustrations, GLB files, or recorded audio imported in this commit. Lucide icons are distributed under the ISC license; review the installed package notices. Browser speech uses device voices; no audio is redistributed. Fonts currently use system fallbacks. Every future asset must record source URL, creator, license, attribution, format, date, optimization and approval.

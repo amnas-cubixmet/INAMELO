@@ -1,0 +1,8 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {Volume2,Square} from 'lucide-react';
+export function Speech({text,label}:{text:string,label?:string}){
+const [playing,setPlaying]=useState(false);const [slow,setSlow]=useState(false);const [message,setMessage]=useState('');const current=useRef<SpeechSynthesisUtterance|null>(null);
+useEffect(()=>()=>{if(current.current&&typeof window!=='undefined'&&'speechSynthesis' in window){current.current.onend=null;current.current.onerror=null;window.speechSynthesis.cancel();current.current=null;}},[text]);
+function play(){if(!('speechSynthesis' in window)){setMessage('Speech playback unavailable on this device.');return}const synth=window.speechSynthesis;if(playing){synth.cancel();current.current=null;setPlaying(false);return} synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=slow?.65:.9;const voice=synth.getVoices().find(v=>v.lang==='en-GB'&&v.localService);if(voice)u.voice=voice;current.current=u;setMessage('');u.onstart=()=>setPlaying(true);u.onend=()=>{if(current.current===u){setPlaying(false);current.current=null}};u.onerror=(e)=>{if(current.current===u){setPlaying(false);current.current=null;if(e.error!=='canceled'&&e.error!=='interrupted')setMessage('Audio could not play. Try again.')}};synth.speak(u)}
+return <div className="speech"><button type="button" className={playing?'playing':''} onClick={play} aria-label={playing?'Stop speech':label||'Hear '+text}>{playing?<Square size={18}/>:<Volume2 size={20}/>} {playing?'Stop':label||'Listen'}</button><label><input type="checkbox" checked={slow} onChange={e=>setSlow(e.target.checked)}/> Slow</label><small role="status">{message||'Draft browser speech · not phoneme instruction'}</small></div>}
