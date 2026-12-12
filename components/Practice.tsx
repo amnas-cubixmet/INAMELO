@@ -8,7 +8,7 @@ import { Speech } from './Speech';
 
 type Question = { id: string; prompt: string; options: string[]; answer: string; hint: string; audio?: string; audioKind?: 'instruction' | 'dialogue' };
 
-export function Quiz({ questions, onComplete, prepared = true }: { questions: Question[]; onComplete?: () => void; prepared?: boolean }) {
+export function Quiz({ questions, onComplete, prepared = true, singleRecording = false }: { questions: Question[]; onComplete?: () => void; prepared?: boolean; singleRecording?: boolean }) {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState('');
   const [hint, setHint] = useState(false);
@@ -30,7 +30,7 @@ export function Quiz({ questions, onComplete, prepared = true }: { questions: Qu
   return <div className="practice">
     <p className="step">Question {index + 1} of {questions.length}</p>
     <h3>{question.prompt}</h3>
-    <Speech prepared={prepared} kind={question.audioKind ?? 'instruction'} text={question.audio ?? question.prompt} label={question.audioKind === 'dialogue' ? 'Hear the dialogue' : 'Play instruction'} compact/>
+    <Speech prepared={prepared} singleRecording={singleRecording} kind={question.audioKind ?? 'instruction'} text={question.audio ?? question.prompt} label={question.audioKind === 'dialogue' ? 'Hear the dialogue' : 'Play instruction'} compact/>
     {question.audio && <details><summary>Read the instruction</summary><p>{question.audio}</p></details>}
     {question.audioKind === 'dialogue' && correct && <Speech prepared={prepared} kind="dialogue" text={question.answer} label="Hear the response" compact/>}
     <div className="choices" aria-label="Answer choices">

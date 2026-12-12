@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { appleStory, artwork } from '../lib/story/catalogue';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { activities, decodableText, draftSoundExamples, oralStory, orderActivities } from '../lib/activities.mjs';
+import { alphabetPicture } from '../lib/alphabet-pictures.mjs';
 import { alphabet, choices, cvc } from '../lib/content.mjs';
 import { markComplete, usePreview } from '../lib/preview';
 import { vocabulary, vocabularyCategories } from '../lib/vocabulary.mjs';
@@ -67,26 +68,37 @@ function Alphabet({ done }: { done: () => void }) {
       <button type="button" aria-pressed={mode === 'explore'} onClick={() => setMode('explore')}>Explore letters</button>
       <button type="button" aria-pressed={mode === 'match'} onClick={() => setMode('match')}>Match capital and small letters</button>
     </div>
-    {mode === 'match' ? <Quiz questions={questions} onComplete={done}/> : <>
+    {mode === 'match' ? <Quiz questions={questions} onComplete={done} singleRecording/> : <>
       <div className="letters" aria-label="Select a letter">
         {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => setIndex(position)}>{letter}</button>)}
       </div>
       <div className="letter-display">
         <div className="letterform pair" aria-label={`Capital and small ${entry.letter}`}>{entry.letter} <span>{entry.letter.toLowerCase()}</span></div>
-        <Speech key={entry.letter} kind="letter-name" text={entry.letter} label="Hear letter name"/>
+        <div><p className="step">Letter name</p><Speech key={entry.letter} kind="letter-name" text={entry.letter} label="Hear letter name" singleRecording/></div>
       </div>
       <h2>Letter sounds</h2>
       <div className="sound-examples">
         {sounds.map(([sound, word, position, grapheme]) => <article key={word} className="tile">
           <strong>/{sound}/ · {word}</strong>
           <p>{grapheme ?? entry.letter} · {position === 'initial' ? 'beginning' : position === 'final' ? 'end' : 'inside the word'}</p>
-          <Speech kind="phoneme" text={sound} label={`Hear /${sound}/`}/>
+          <Speech kind="phoneme" text={sound} label={`Hear /${sound}/`} singleRecording/>
         </article>)}
       </div>
       <h2>Spelling examples</h2>
       <p className="muted">Explore the focus letter in five words.{entry.letter === 'X' && ' Look for X inside or at the end.'}</p>
-      <div className="sound-examples">
-        {entry.words.map(word => <article className="tile" key={word}><strong>{word}</strong><Speech text={word} compact/></article>)}
+      <div className="alphabet-words" aria-label="Spelling examples">
+        {entry.words.map(word => {
+          const picture = alphabetPicture(word);
+          return <article className="alphabet-word" key={word}>
+            {picture ? <span className="alphabet-word-picture" aria-hidden="true" style={{
+              backgroundImage: `url(${picture.source})`,
+              backgroundSize: `500% ${picture.rows * 100}%`,
+              backgroundPosition: `${picture.x}% ${picture.y}%`,
+            }}/> : <span className="alphabet-picture-pending">Image pending</span>}
+            <strong>{word}</strong>
+            <Speech text={word} label={`Hear ${word}`} singleRecording/>
+          </article>;
+        })}
       </div>
     </>}
   </>;

@@ -29,14 +29,14 @@ const readApproval = () => approved;
 const emptyApproval = () => empty;
 const skipApproval = () => () => {};
 
-type Props = { text: string; label?: string; kind?: SpeechKind; locale?: string; compact?: boolean; prepared?: boolean };
+type Props = { text: string; label?: string; kind?: SpeechKind; locale?: string; compact?: boolean; prepared?: boolean; singleRecording?: boolean };
 type Choice = 'recording' | 'en-GB' | 'en-IN' | 'en-US' | 'ml-IN';
 
-export function Speech({ text, label, kind = 'word', locale = 'en-GB', compact = false, prepared = true }: Props) {
-  return <SpeechControl key={JSON.stringify([text, kind, locale])} {...{ text, label, kind, locale, compact, prepared }}/>;
+export function Speech({ text, label, kind = 'word', locale = 'en-GB', compact = false, prepared = true, singleRecording = false }: Props) {
+  return <SpeechControl key={JSON.stringify([text, kind, locale])} {...{ text, label, kind, locale, compact, prepared, singleRecording }}/>;
 }
 
-function SpeechControl({ text, label, kind, locale, compact, prepared }: Required<Omit<Props, 'label'>> & Pick<Props, 'label'>) {
+function SpeechControl({ text, label, kind, locale, compact, prepared, singleRecording }: Required<Omit<Props, 'label'>> & Pick<Props, 'label'>) {
   const [state, setState] = useState<'loading' | 'playing' | 'paused' | 'idle' | 'error'>('idle');
   const [slow, setSlow] = useState(false);
   const [volume, setVolume] = useState(0.8);
@@ -49,7 +49,7 @@ function SpeechControl({ text, label, kind, locale, compact, prepared }: Require
   const clip = findClip(kind, text);
   const approval = useSyncExternalStore(clip ? watchApproval : skipApproval, readApproval, emptyApproval);
   const reviewed = Boolean(clip && approval.has(clip.id));
-  const unavailable = kind === 'phoneme' && !reviewed;
+  const unavailable = kind === 'phoneme' ? !reviewed : singleRecording && !(clip?.pack || reviewed);
   const source = choice === 'recording' && clip && !unavailable ? `/api/audio/${clip.id}` : undefined;
   const playing = state === 'playing';
   const paused = state === 'paused';
@@ -58,9 +58,9 @@ function SpeechControl({ text, label, kind, locale, compact, prepared }: Require
 
   useEffect(() => {
     alive.current = true;
-    primeBrowserVoices();
+    if (!singleRecording) primeBrowserVoices();
     return () => { alive.current = false; control.current?.stop(); };
-  }, []);
+  }, [singleRecording]);
 
   function play(allowOnline = online, selected = choice) {
     if (unavailable) return;
@@ -77,6 +77,20 @@ function SpeechControl({ text, label, kind, locale, compact, prepared }: Require
         setMessage(error ?? '');
       },
     });
+  }
+
+  if (singleRecording) {
+    const active = playing || loading || paused;
+    return <div className="alphabet-audio">
+      {unavailable ? <span className="alphabet-pending">Audio pending</span> :
+        <button type="button" className="alphabet-listen"
+          onClick={() => active ? control.current?.stop() : play(false)}
+          aria-label={active ? `Stop ${listen}` : listen}>
+          {loading ? <LoaderCircle size={17} className="spin" aria-hidden/> : playing ? <Square size={16} aria-hidden/> : <Volume2 size={18} aria-hidden/>}
+          {active ? 'Stop' : 'Listen'}
+        </button>}
+      {message && <small role="status">Audio unavailable. Tap Listen to try again.</small>}
+    </div>;
   }
 
   return <div className={compact ? 'speech compact' : 'speech'}>

@@ -26,7 +26,8 @@ test('alphabet separates letter names and gated sound clips and gives matching f
   await expect(page.getByText('Zebra', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'X', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Hear letter name', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Hear /ks/', exact: true }).first()).toBeDisabled();
+  await expect(page.getByText('Audio pending', { exact: true })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Hear /ks/', exact: true })).toHaveCount(0);
   await expect(page.getByText('end', { exact: false }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Match capital and small letters' }).click();
   await page.getByRole('button', { name: 'h', exact: true }).click();
@@ -142,16 +143,15 @@ test('speech controls follow playback and cancel previous speech on navigation',
     class PreviewUtterance { constructor(public text: string) {} }
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: PreviewUtterance });
   });
-  await page.goto('/learn/alphabet');
+  await page.goto('/learn/reading');
   await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
-  await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
-  await page.getByRole('button', { name: 'Pause Hear letter name', exact: true }).click();
-  await page.getByRole('button', { name: 'Resume Hear letter name', exact: true }).click();
-  await page.getByRole('button', { name: 'Hear Apple', exact: true }).click();
+  await page.getByRole('button', { name: 'Hear the passage', exact: true }).click();
+  await page.getByRole('button', { name: 'Pause Hear the passage', exact: true }).click();
+  await page.getByRole('button', { name: 'Resume Hear the passage', exact: true }).click();
   await page.getByRole('link', { name: 'All activities' }).click();
   await expect(page.getByRole('heading', { name: 'Junior Foundation Learning Lab' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __speechEvents: string[] }).__speechEvents))
-    .toEqual(['The letter A.', 'paused', 'resumed', 'cancelled']);
+    .toEqual(['A cat sat. A dog ran.', 'paused', 'resumed', 'cancelled']);
 });
 
 
@@ -164,10 +164,10 @@ test('speech uses an alternate local English voice without requiring en-GB', asy
     }});
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
   });
-  await page.goto('/learn/alphabet');
+  await page.goto('/learn/reading');
   await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
-  await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Pause Hear letter name', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Hear the passage', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause Hear the passage', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-voice-locale', 'en-IN');
 });
 
@@ -184,15 +184,15 @@ test('late local voices load and missing local voices offer explicit browser ret
     Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
     Object.defineProperty(window, 'loadLocalVoice', { value: () => { voices = [{lang: 'en-US', localService: true}]; engine.dispatchEvent(new Event('voiceschanged')); } });
   });
-  await page.goto('/learn/alphabet');
+  await page.goto('/learn/reading');
   await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
-  await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
+  await page.getByRole('button', { name: 'Hear the passage', exact: true }).click();
   await page.evaluate(() => (window as unknown as { loadLocalVoice: () => void }).loadLocalVoice());
-  await expect(page.getByRole('button', { name: 'Pause Hear letter name', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause Hear the passage', exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('combobox', { name: 'Voice' }).first().selectOption('en-GB');
-  await page.getByRole('button', { name: 'Hear letter name', exact: true }).click();
+  await page.getByRole('button', { name: 'Hear the passage', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Try browser voice', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Try browser voice', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-spoken', 'The letter A.');
+  await expect(page.locator('html')).toHaveAttribute('data-spoken', 'A cat sat. A dog ran.');
 });
