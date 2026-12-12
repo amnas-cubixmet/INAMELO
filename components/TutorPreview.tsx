@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { FoundationGuide } from './FoundationGuide';
+import { teaching } from '../lib/foundation/lessons.mjs';
 import { areas } from '../lib/activities.mjs';
 import { availableSkills, clearPreview, lessonBlocks, observe, saveMinutes, setAssignment, usePreview } from '../lib/preview';
 
@@ -18,6 +20,13 @@ export function TutorPreview() {
 
   return <>
     <p className="preview-notice">Assignments, observations and lesson plans are stored in this browser for adult testing.</p>
+    <section className="panel"><h2>Junior Foundation lesson guides</h2>
+      {Object.keys(teaching).map(id => <article key={id} className="foundation-guide">
+        <h3>{areas.find(area => area.id === id)?.name}</h3>
+        <FoundationGuide area={id}/>
+        <Link className="tag-link" href={`/learn/${id}`}>Open activity</Link>
+      </article>)}
+    </section>
     <div className="tutor-grid">
       <section className="panel">
         <h2>Illustrated storytelling</h2>

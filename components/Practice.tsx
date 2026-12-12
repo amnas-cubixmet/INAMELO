@@ -5,8 +5,9 @@ import { Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import { hasCorrectOrder } from '../lib/activities.mjs';
 import { prompts } from '../lib/audio-assets/requirements.mjs';
 import { Speech } from './Speech';
+import type { SpeechKind } from '../lib/audio';
 
-type Question = { id: string; prompt: string; options: string[]; answer: string; hint: string; audio?: string; audioKind?: 'instruction' | 'dialogue' };
+type Question = { id: string; prompt: string; options: string[]; answer: string; hint: string; audio?: string; audioKind?: SpeechKind };
 
 export function Quiz({ questions, onComplete, prepared = true, singleRecording = false }: { questions: Question[]; onComplete?: () => void; prepared?: boolean; singleRecording?: boolean }) {
   const [index, setIndex] = useState(0);

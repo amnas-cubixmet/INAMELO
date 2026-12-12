@@ -1,4 +1,5 @@
 """Generate original adult-review audio from authored lesson text, not downloaded clips."""
+import sys
 import ctypes as c
 import hashlib
 import json
@@ -59,7 +60,7 @@ def encode(item, temporary, espeak):
     if item['kind'] == 'letter-name':
         text = NAMES[ord(text.upper()) - ord('A')]
     if english:
-        (temporary / 'lesson.txt').write_text(text, encoding='utf8')
+        (temporary / 'lesson.txt').write_text(text.replace('’', "'"), encoding='utf8')
         source = ['-f', 'lavfi', '-i', 'flite=voice=slt:textfile=lesson.txt']
     else:
         if item['kind'] == 'phoneme':
@@ -78,20 +79,26 @@ def main():
         cwd=ROOT
     ))
     espeak = Espeak()
-    manifest = {}
     OUTPUT.mkdir(exist_ok=True)
-    for file in OUTPUT.glob('*.mp3pack'):
-        file.unlink()
+    append = '--append' in sys.argv
+    manifest = json.loads(MANIFEST.read_text()) if append else {}
+    packs = list(OUTPUT.glob('*.mp3pack'))
+    if not append:
+        for file in packs:
+            file.unlink()
+    start = max((int(file.stem) + 1 for file in packs), default=0) if append else 0
     with tempfile.TemporaryDirectory() as temp:
         temporary = Path(temp)
         pack = bytearray()
-        index = 0
+        index = start
         for item in items:
             key = item.pop('key')
+            if key in manifest:
+                continue
             clip_id = hashlib.sha256(key.encode()).hexdigest()[:20]
             try:
                 data = encode(item, temporary, espeak)
-            except RuntimeError:
+            except (RuntimeError, KeyError):
                 if item['kind'] != 'phoneme':
                     raise
                 print(f'No clean isolated preview generated for {item["text"]}')
@@ -103,7 +110,8 @@ def main():
                 pack.clear()
             manifest[key] = {**item, 'id': clip_id, 'pack': f'{index:02}', 'offset': len(pack), 'length': len(data)}
             pack.extend(data)
-        (OUTPUT / f'{index:02}.mp3pack').write_bytes(pack)
+        if pack:
+            (OUTPUT / f'{index:02}.mp3pack').write_bytes(pack)
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 

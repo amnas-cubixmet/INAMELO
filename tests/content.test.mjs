@@ -31,7 +31,7 @@ test('vocabulary records are unique, remain in draft and reference local images'
 });
 
 test('activities define distinct options, one correct answer and complete order validation', () => {
-  assert.equal(new Set(areas.map(item => item.id)).size, 12);
+  assert.equal(new Set(areas.map(item => item.id)).size, 16);
   for (const questions of Object.values(activities)) {
     for (const { options, answer, hint } of questions) {
       assert(hint);
