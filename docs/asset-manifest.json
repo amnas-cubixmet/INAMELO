@@ -235,5 +235,83 @@
     "createdAt": "2026-12-12",
     "optimized": true,
     "academicStatus": "draft"
+  },
+  {
+    "id": "alphabet-atlas-1",
+    "path": "/alphabet/sheet-1.webp",
+    "sourceUrl": null,
+    "creator": "Generated for INAMELO using OpenAI image generation",
+    "license": "Original project illustrations",
+    "attributionRequired": false,
+    "format": "webp",
+    "createdAt": "2026-12-12",
+    "optimized": true,
+    "academicStatus": "draft",
+    "coverage": "A–E"
+  },
+  {
+    "id": "alphabet-atlas-2",
+    "path": "/alphabet/sheet-2.webp",
+    "sourceUrl": null,
+    "creator": "Generated for INAMELO using OpenAI image generation",
+    "license": "Original project illustrations",
+    "attributionRequired": false,
+    "format": "webp",
+    "createdAt": "2026-12-12",
+    "optimized": true,
+    "academicStatus": "draft",
+    "coverage": "F–J"
+  },
+  {
+    "id": "alphabet-atlas-3",
+    "path": "/alphabet/sheet-3.webp",
+    "sourceUrl": null,
+    "creator": "Generated for INAMELO using OpenAI image generation",
+    "license": "Original project illustrations",
+    "attributionRequired": false,
+    "format": "webp",
+    "createdAt": "2026-12-12",
+    "optimized": true,
+    "academicStatus": "draft",
+    "coverage": "K–O"
+  },
+  {
+    "id": "alphabet-atlas-4",
+    "path": "/alphabet/sheet-4.webp",
+    "sourceUrl": null,
+    "creator": "Generated for INAMELO using OpenAI image generation",
+    "license": "Original project illustrations",
+    "attributionRequired": false,
+    "format": "webp",
+    "createdAt": "2026-12-12",
+    "optimized": true,
+    "academicStatus": "draft",
+    "coverage": "P–T"
+  },
+  {
+    "id": "alphabet-atlas-5",
+    "path": "/alphabet/sheet-5.webp",
+    "sourceUrl": null,
+    "creator": "Generated for INAMELO using OpenAI image generation",
+    "license": "Original project illustrations",
+    "attributionRequired": false,
+    "format": "webp",
+    "createdAt": "2026-12-12",
+    "optimized": true,
+    "academicStatus": "draft",
+    "coverage": "U–Y"
+  },
+  {
+    "id": "alphabet-atlas-6",
+    "path": "/alphabet/sheet-6.webp",
+    "sourceUrl": null,
+    "creator": "Generated for INAMELO using OpenAI image generation",
+    "license": "Original project illustrations",
+    "attributionRequired": false,
+    "format": "webp",
+    "createdAt": "2026-12-12",
+    "optimized": true,
+    "academicStatus": "draft",
+    "coverage": "Z"
   }
 ]

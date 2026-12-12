@@ -53,3 +53,23 @@ test('illustrated scenes have separate English and Malayalam playable narration'
   await expect(page.getByRole('button', { name: 'Pause Hear Malayalam explanation', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Hear this scene', exact: true })).toBeVisible();
 });
+
+test('alphabet has local word pictures and one recording-only control per item', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: undefined });
+  });
+  await page.goto('/learn/alphabet');
+  await expect(page.getByRole('combobox', { name: 'Voice' })).toHaveCount(0);
+  await expect(page.getByText('Audio pending', { exact: true })).toHaveCount(2);
+  const examples = page.getByLabel('Spelling examples');
+  await expect(examples.locator('article')).toHaveCount(5);
+  const apple = examples.locator('article').filter({ has: page.getByText('Apple', { exact: true }) });
+  await expect(apple.locator('.alphabet-word-picture')).toHaveCSS('background-image', /sheet-1\.webp/);
+  await expect(apple.getByRole('button')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Hear Apple', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Stop Hear Apple', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Stop Hear Apple', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Hear Apple', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Z', exact: true }).click();
+  await expect(examples.locator('.alphabet-word-picture').first()).toHaveCSS('background-image', /sheet-6\.webp/);
+});
