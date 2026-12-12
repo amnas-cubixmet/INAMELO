@@ -11,6 +11,7 @@ import { markComplete, usePreview } from '../lib/preview';
 import { vocabulary, vocabularyCategories } from '../lib/vocabulary.mjs';
 import { Picture } from './Picture';
 import { MemoryPractice, OrderPractice, Quiz } from './Practice';
+import { prompts } from '../lib/audio-assets/requirements.mjs';
 import { Speech } from './Speech';
 import { Trace } from './Trace';
 
@@ -26,6 +27,7 @@ export default function Lab({ area }: { area: string }) {
     {area === 'reading' && <>
       <p className="step">Short words · Adult review</p>
       <p className="reading-text">{decodableText}</p>
+      <Speech kind="sentence" text={decodableText} label="Hear the passage"/>
       <Quiz questions={activities.reading} onComplete={done}/>
     </>}
     {area === 'writing' && <Writing done={done}/>}
@@ -41,7 +43,7 @@ export default function Lab({ area }: { area: string }) {
     {area === 'conversation' && <>
       <p className="step">Buying fruit · Role-play</p>
       <p>Take one turn as the customer. Ask a tutor to play the shopkeeper for another turn.</p>
-      <Quiz questions={activities.conversation.map(question => ({ ...question, audio: question.prompt.replace('Shopkeeper: ', '') }))} onComplete={done}/>
+      <Quiz questions={activities.conversation.map(question => ({ ...question, audio: question.prompt.replace('Shopkeeper: ', ''), audioKind: 'dialogue' as const }))} onComplete={done}/>
     </>}
     {area === 'understanding' && <><Story/><Quiz questions={activities.understanding} onComplete={done}/></>}
     {completed.includes(area) && <p className="completion"><Check size={17}/> Practice saved in this browser</p>}
@@ -56,6 +58,7 @@ function Alphabet({ done }: { done: () => void }) {
   const questions = alphabet.map(({ letter }, position) => ({
     id: letter, prompt: `Which small letter matches ${letter}?`, answer: letter.toLowerCase(),
     options: choices(position).map(choice => alphabet[choice].letter.toLowerCase()),
+    audio: prompts.matching,
     hint: `Look for the shape of ${letter.toLowerCase()}.`,
   }));
 
@@ -104,7 +107,7 @@ function WordWorkshop({ done }: { done: () => void }) {
       <Blend key={word.word} word={word}/>
     </> : <div key={word.word}>
       <Speech text={word.word} label="Hear the word to spell"/>
-      <OrderPractice prompt="Put the letters in order to spell the word." tiles={[letters[2], letters[0], letters[1]]}
+      <OrderPractice prompt={prompts.spelling} tiles={[letters[2], letters[0], letters[1]]}
         answer={letters} hint={`The first letter is ${letters[0]}. Ask a tutor to say the word if audio is unavailable.`} onComplete={done}/>
     </div>}
     <Pager index={index} total={cvc.length} change={setIndex} label="word"/>
@@ -156,7 +159,7 @@ function Vocabulary({ done }: { done: () => void }) {
         {entry.imageId && <Picture id={entry.imageId} word={entry.word} allowModel/>}
         <div>
           <h2 className="big-word">{entry.word}</h2>
-          {entry.meaningMl && <p className="malayalam" lang="ml">{entry.meaningMl}</p>}
+          {entry.meaningMl && <><p className="malayalam" lang="ml">{entry.meaningMl}</p><Speech text={entry.meaningMl} kind="malayalam" locale="ml-IN" label="Hear Malayalam meaning" compact/></>}
           <Speech text={entry.word}/>
           {entry.sentence && <><p>{entry.sentence}</p><Speech text={entry.sentence} kind="sentence" label="Hear sentence"/></>}
         </div>
@@ -173,7 +176,7 @@ function PictureMatch({ done }: { done: () => void }) {
     .sort((a, b) => a - b).map(position => pictured[position].word);
   return <>
     {entry.imageId && <Picture key={entry.id} word={entry.meaningMl ?? entry.word} id={entry.imageId}/>}
-    <Quiz key={entry.id} questions={[{ id: entry.id, prompt: 'Choose the English word for the picture.', options,
+    <Quiz key={entry.id} questions={[{ id: entry.id, prompt: prompts.picture, options,
       answer: entry.word, hint: 'Think of where you might see it. Ask a tutor to describe the picture.' }]} onComplete={done}/>
     <Pager index={index} total={pictured.length} change={setIndex} label="picture"/>
   </>;
@@ -186,6 +189,7 @@ function Writing({ done }: { done: () => void }) {
     <label className="field print-hide">Letter or word <select value={letter} onChange={event => setLetter(event.target.value)}>
       {options.map(value => <option key={value}>{value}</option>)}
     </select></label>
+    <Speech kind="instruction" text={prompts.writing} label="Hear writing instructions" compact/>
     <Trace key={letter} letter={letter}/>
     <button type="button" className="primary print-hide" onClick={done}>Finish writing practice</button>
   </>;
@@ -205,7 +209,8 @@ function Speaking({ done }: { done: () => void }) {
       <Picture id="mango" word="Mango"/>
       <div>
         <h2>Describe the mango</h2>
-        <p>Listen and repeat. Then tell your tutor what colour it is and what it feels like.</p>
+        <p>{prompts.speaking}</p>
+        <Speech kind="instruction" text={prompts.speaking} label="Hear speaking instructions" compact/>
         <Speech text="Mango" label="Hear mango"/>
         <Speech text="This is a mango." kind="sentence" label="Hear example sentence"/>
         <details><summary>Need a starting phrase?</summary><p>The mango is…</p></details>

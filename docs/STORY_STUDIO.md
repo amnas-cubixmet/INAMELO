@@ -2,7 +2,7 @@
 
 Open `/learn/stories/anu-and-the-apple` from Story Theatre or the tutor dashboard. The six-scene adult-review story includes English browser narration, Malayalam text, tap-to-explore words, comprehension, ordering and a tutor-led retell. Apple reuses the existing rotatable model. Read-without-images mode removes the image and video elements while preserving text and activities.
 
-The 30-second read-along is a silent original motion slideshow with English captions and a transcript. Tap **Hear this scene** to use the existing on-device speech fallback in an individual scene. Timing between that independent narration and the video is deliberately unrelated. Verified phoneme playback remains gated on reviewed local recordings. The story includes no real-life stock footage and no external audio providers or voice capture. See [Academic review](ACADEMIC_REVIEW.md).
+The 30-second read-along is a silent original motion slideshow with English captions and a transcript. Tap **Hear this scene** to play that scene’s bundled draft audio. Malayalam assistance also has a local generated clip. On-device speech remains an alternative for draft text. Timing between that independent narration and the video is deliberately unrelated. Verified phoneme playback remains gated on reviewed local recordings. The story includes no real-life stock footage and no external audio providers or voice capture. See [Academic review](ACADEMIC_REVIEW.md).
 
 ## Saving a private draft
 
