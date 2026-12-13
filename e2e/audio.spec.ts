@@ -62,7 +62,7 @@ test('alphabet has local word pictures and one recording-only control per item',
   await expect(page.getByRole('combobox', { name: 'Voice' })).toHaveCount(0);
   await expect(page.getByText('Audio pending', { exact: true })).toHaveCount(2);
   const examples = page.getByLabel('Spelling examples');
-  await expect(examples.locator('article')).toHaveCount(6);
+  await expect(examples.locator('article')).toHaveCount(10);
   const apple = examples.locator('article').filter({ has: page.getByText('Apple', { exact: true }) });
   await expect(apple.locator('.alphabet-word-picture')).toHaveCSS('background-image', /sheet-1\.webp/);
   await expect(apple.getByRole('button')).toHaveCount(1);

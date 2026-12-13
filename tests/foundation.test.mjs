@@ -12,7 +12,7 @@ test('all new alphabet, dialogue and demonstrative recordings have bundled audio
   assert.equal(Object.keys(teaching).length, 6);
   assert.equal(alphabetVocabulary.length, 26);
   assert.equal(alphabetVocabulary.flatMap(entry => entry.words).length, 131);
-  assert.equal(greetings.length, 18);
+  assert.equal(greetings.length, 30);
   for (const entry of alphabetVocabulary) for (const item of entry.words) {
     for (const [kind, text] of [['word',item.word], ['sentence',item.sentence], ['malayalam',item.malayalam]]) {
       assert(manifest[audioKey(kind, text)]?.pack, kind + ' ' + text);

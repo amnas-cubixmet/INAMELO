@@ -284,3 +284,18 @@ summary { cursor: pointer; color: var(--teal); min-height: 44px; align-content: 
 @media (max-width: 760px) { .foundation-story-layout { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .pointing-objects, .phonics-blocks { transition: none; } }
 .phonics-photo { width: min(11rem, 100%); height: auto; border-radius: .75rem; }
+
+.programme-plan { margin-block: 1rem; }
+.programme-plan details, .programme-plan > .field { margin-block: 1rem; }
+.programme-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: .75rem; margin-block: .75rem; }
+.programme-options label { min-width: 0; }
+.programme-plan textarea { width: 100%; min-height: 5rem; }
+.programme-table { overflow-x: auto; }
+.programme-table th, .programme-table td { text-align: left; padding: .6rem; border-bottom: 1px solid #bce8d9; }
+
+.curriculum-practice { margin-block: 1.75rem; }
+.listening-pictures button { position: relative; overflow: hidden; aspect-ratio: 1; width: min(24vw, 120px); padding: 0; }
+.listening-pictures .alphabet-word-picture { display: block; width: 100%; height: auto; margin: 0; }
+.listening-pictures button > span:last-child:not(.alphabet-word-picture) {
+  position: absolute; inset: auto 0 0; background: #103d42; color: white; text-align: center;
+}
