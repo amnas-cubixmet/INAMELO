@@ -24,7 +24,7 @@ export const programmeModules = programmeDays.map(day => ({
   name: `Day ${day.day} · ${day.title}`,
   content: {
     objective: day.objective,
-    steps: 'Choose activities that match the learner’s current skills and keep short breaks between teaching blocks.',
+    steps: day.start,
     correction: 'If the learner needs a model, record the assistance and give a new item for the independent check.',
     assessment: day.check,
     activities: day.areas,

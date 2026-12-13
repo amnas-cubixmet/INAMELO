@@ -77,7 +77,9 @@ export default function Lab({ area }: { area: string }) {
 function Alphabet({ done }: { done: () => void }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<'explore' | 'match' | 'trace'>('explore');
+  const [showMore, setShowMore] = useState(false);
   const entry = vacationAlphabet[index];
+  const words = entry.words.filter(item => item.word !== 'Camera');
   const sounds = draftSoundExamples[entry.letter as keyof typeof draftSoundExamples];
   const questions = alphabet.map(({ letter }, position) => ({
     id: letter, prompt: `Which small letter matches ${letter}?`, answer: letter.toLowerCase(),
@@ -93,7 +95,7 @@ function Alphabet({ done }: { done: () => void }) {
       <button type="button" aria-pressed={mode === 'trace'} onClick={() => setMode('trace')}>Trace letters</button>
     </div>
     <div className="letters" aria-label="Select a letter">
-      {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => setIndex(position)}>{letter}</button>)}
+      {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => { setIndex(position); setShowMore(false); }}>{letter}</button>)}
     </div>
     {mode === 'trace' ? <Trace key={entry.letter} letter={entry.letter + ' ' + entry.letter.toLowerCase()}/> :
       mode === 'match' ? <Quiz questions={questions} onComplete={done} singleRecording/> : <>
@@ -101,32 +103,39 @@ function Alphabet({ done }: { done: () => void }) {
         <div className="letterform pair" aria-label={`Capital and small ${entry.letter}`}>{entry.letter} <span>{entry.letter.toLowerCase()}</span></div>
         <div><p className="step">Letter name</p><Speech key={entry.letter} kind="letter-name" text={entry.letter} label="Hear letter name" singleRecording/></div>
       </div>
-      <h2>Letter sounds</h2>
-      <div className="sound-examples">
-        {sounds.map(([sound, word, position, grapheme]) => <article key={word} className="tile">
-          <strong>/{sound}/ · {word}</strong>
-          <p>{grapheme ?? entry.letter} · {position === 'initial' ? 'beginning' : position === 'final' ? 'end' : 'inside the word'}</p>
-          <Speech kind="phoneme" text={sound} label={`Hear /${sound}/`} singleRecording/>
-        </article>)}
-      </div>
-      <h2>Spelling examples</h2>
-      <p className="muted">{entry.letter === 'X' ? 'Find X at the beginning, inside or at the end of each word.' : 'Look for this letter at the beginning of each word.'}</p>
+      <h2>{entry.letter === 'X' ? 'Words with X' : `Words that start with ${entry.letter}`}</h2>
+      <p className="muted">{entry.letter === 'X' ? 'Find the highlighted X in each word.' : `Look at ${entry.letter}, say its name, then listen to and repeat each word.`}</p>
       <div className="alphabet-words" aria-label="Spelling examples">
-        {entry.words.map(item => <article className="alphabet-word" key={item.word}>
-          <FoundationPicture word={item.word}/>
-          <strong>{item.word}</strong>
-          {entry.letter === 'X' && <span className="muted">{item.position}</span>}
-          <Speech text={item.word} label={`Hear ${item.word}`} singleRecording/>
-          <details><summary>Meaning and example</summary>
-            {item.malayalam && <><p lang="ml">{item.malayalam}</p>
-              <Speech kind="malayalam" locale="ml-IN" text={item.malayalam} label="Hear Malayalam meaning" singleRecording/></>}
-            <p>{item.sentence}</p>
-            {item.sentence && <Speech kind="sentence" text={item.sentence} label="Hear the example sentence" singleRecording/>}
-            <p className="muted">{item.phonics}</p>
-            {item.word === 'Apple' && <Picture id="apple" word="apple" allowModel/>}
-          </details>
-        </article>)}
+        {words.slice(0, showMore ? words.length : 3).map(item => {
+          const position = item.position === 'End' ? item.word.length - 1 : item.word.toUpperCase().indexOf(entry.letter);
+          return <article className="alphabet-word" key={item.word}>
+            <FoundationPicture word={item.word}/>
+            <strong>{item.word.slice(0, position)}<mark className="alphabet-letter-mark">{item.word[position]}</mark>{item.word.slice(position + 1)}</strong>
+            {entry.letter === 'X' && <span className="muted">{item.position}</span>}
+            <Speech text={item.word} label={`Hear ${item.word}`} singleRecording/>
+            <details><summary>Meaning and example</summary>
+              {item.malayalam && <><p lang="ml">{item.malayalam}</p>
+                <Speech kind="malayalam" locale="ml-IN" text={item.malayalam} label="Hear Malayalam meaning" singleRecording/></>}
+              <p>{item.sentence}</p>
+              {item.sentence && <Speech kind="sentence" text={item.sentence} label="Hear the example sentence" singleRecording/>}
+              <p className="muted">{item.phonics}</p>
+            </details>
+          </article>;
+        })}
       </div>
+      <div className="actions"><button type="button" aria-expanded={showMore} onClick={() => setShowMore(!showMore)}>
+        {showMore ? 'Show fewer words' : 'Show more words'}
+      </button></div>
+      <details key={entry.letter} className="foundation-guide">
+        <summary>Letter sounds for tutors</summary>
+        <div className="sound-examples">
+          {sounds.map(([sound, word, position, grapheme]) => <article key={word} className="tile">
+            <strong>/{sound}/ · {word}</strong>
+            <p>{grapheme ?? entry.letter} · {position === 'initial' ? 'beginning' : position === 'final' ? 'end' : 'inside the word'}</p>
+            <Speech kind="phoneme" text={sound} label={`Hear /${sound}/`} singleRecording/>
+          </article>)}
+        </div>
+      </details>
     </>}
   </>;
 }

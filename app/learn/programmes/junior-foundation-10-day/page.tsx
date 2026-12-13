@@ -10,7 +10,7 @@ export default function JuniorFoundationProgramme() {
     <Link className="back-link print-hide" href="/learn">All learning activities</Link>
     <header className="activity-header">
       <h1>10-Day Junior Foundation Programme</h1>
-      <p>Plan short activities, tutor practice and independent checks around the learner’s current skills.</p>
+      <p>Select a day and follow the three lesson steps.</p>
     </header>
     <VacationProgramme/>
   </main>;

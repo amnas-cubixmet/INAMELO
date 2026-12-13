@@ -26,6 +26,7 @@ test('alphabet separates letter names and gated sound clips and gives matching f
   await expect(page.getByText('Zebra', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'X', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Hear letter name', exact: true })).toBeEnabled();
+  await page.getByText('Letter sounds for tutors', { exact: true }).click();
   await expect(page.getByText('Audio pending', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Hear /ks/', exact: true })).toHaveCount(0);
   await expect(page.getByText('end', { exact: false }).first()).toBeVisible();
