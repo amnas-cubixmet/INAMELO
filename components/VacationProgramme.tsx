@@ -13,6 +13,7 @@ type Plan = {
   review: Record<string, string>;
   minutes: number[];
   nextGoal: string;
+  activeDay?: number;
 };
 
 const defaultPlan: Plan = {
@@ -52,9 +53,9 @@ function update(patch: Partial<Plan>) {
 
 export function VacationProgramme() {
   const plan = parse(useSyncExternalStore(subscribe, read, readServer));
-  const [index, setIndex] = useState(0);
   const [report, setReport] = useState(false);
-  const item = programmeDays[index];
+  const index = programmeDays.findIndex(day => day.day === plan.activeDay);
+  const item = programmeDays[Math.max(0, index)];
   const [templates, setTemplates] = useState<Record<number, ModuleContent>>({});
   const template = templates[item.day];
   const suggestions = template?.activities ?? item.areas;
@@ -72,33 +73,58 @@ export function VacationProgramme() {
   const total = plan.minutes.reduce((sum, minutes) => sum + minutes, 0);
   const complete = Object.values(plan.states).filter(state => state === 'Complete').length;
 
+  function goToDay(day: number) {
+    update({ activeDay:day });
+  }
+
+  function setStatus(value: '' | Plan['states'][number]) {
+    const states = { ...plan.states };
+    if (value) states[item.day] = value;
+    else delete states[item.day];
+    update({ states });
+  }
+
   return <>
     <section className="panel programme-plan print-hide">
-      <p>{complete} of {programmeDays.length} days marked complete</p>
-      <nav className="letters" aria-label="Programme days">
-        {programmeDays.map((entry, dayIndex) => <button type="button" key={entry.day} aria-label={`Day ${entry.day}`}
-          aria-pressed={index === dayIndex} onClick={() => { setIndex(dayIndex); setReport(false); }}>{entry.day}</button>)}
-      </nav>
+      <div className="programme-day-header">
+        <label className="field">Select day
+          <select aria-label="Select day" value={item.day} onChange={event => goToDay(Number(event.target.value))}>
+            {programmeDays.map(day => <option key={day.day} value={day.day}>Day {day.day} · {day.title}</option>)}
+          </select>
+        </label>
+        <span>{complete} of {programmeDays.length} days complete</span>
+      </div>
+
       <h2>Day {item.day} · {item.title}</h2>
       <p>{template?.objective ?? item.objective}</p>
-      <h3>Independent check</h3>
-      <p>{template?.assessment ?? item.check}</p>
-      {template && <details><summary>Tutor teaching notes</summary><p>{template.steps}</p><p>{template.correction}</p></details>}
-      <label className="field">Day status
-        <select value={plan.states[item.day] ?? ''} onChange={event => {
-          const states = { ...plan.states };
-          if (!event.target.value) delete states[item.day];
-          else states[item.day] = event.target.value as Plan['states'][number];
-          update({ states });
-        }}>
-          <option value="">Planned</option><option>Complete</option><option>Repeat</option><option>Skipped</option>
-        </select>
-      </label>
-      <h3>Assigned activities</h3>
-      <ul>{areas.filter(area => selected.includes(area.id)).map(area => <li key={area.id}><Link href={`/learn/${area.id}`}>{area.name}</Link></li>)}</ul>
-      {selected.length === 0 && <p>No activities selected for this day.</p>}
-      <details>
+      <ol className="programme-steps">
+        <li><h3>Show the child</h3><p>{template?.steps ?? item.start}</p></li>
+        <li><h3>Practise together</h3>
+          {selected.length > 0 ? <ul className="programme-activity-links">{selected.map(id => {
+            const area = areas.find(entry => entry.id === id);
+            return area ? <li key={id}><Link href={`/learn/${id}`}>{area.name}</Link></li> : null;
+          })}</ul> : <p>No activities selected for this day.</p>}
+        </li>
+        <li><h3>Let the child try</h3><p>{template?.assessment ?? item.check}</p></li>
+      </ol>
+
+      <div className="actions">
+        <button type="button" disabled={item.day === 1} onClick={() => goToDay(item.day - 1)}>Previous day</button>
+        <button type="button" className="primary" aria-pressed={plan.states[item.day] === 'Complete'}
+          onClick={() => setStatus(plan.states[item.day] === 'Complete' ? '' : 'Complete')}>
+          {plan.states[item.day] === 'Complete' ? 'Completed' : 'Mark complete'}
+        </button>
+        <button type="button" disabled={item.day === programmeDays.length} onClick={() => goToDay(item.day + 1)}>Next day</button>
+      </div>
+
+      <details key={item.day}>
         <summary>Adapt this day</summary>
+        {template?.correction && <p>{template.correction}</p>}
+        <label className="field">Day status
+          <select value={plan.states[item.day] ?? ''} onChange={event => setStatus(event.target.value as '' | Plan['states'][number])}>
+            <option value="">Planned</option><option>Complete</option><option>Repeat</option><option>Skipped</option>
+          </select>
+        </label>
         <fieldset className="programme-options">
           <legend>Activities for this learner</legend>
           {areas.map(area => <label key={area.id}>
@@ -107,16 +133,17 @@ export function VacationProgramme() {
             })}/> {area.name}
           </label>)}
         </fieldset>
-        <button type="button" onClick={() => update({ activities: { ...plan.activities, [item.day]: suggestions } })}>Restore suggested activities</button>
+        <button type="button" onClick={() => {
+          const activities = { ...plan.activities };
+          delete activities[item.day];
+          update({ activities });
+        }}>Restore suggested activities</button>
       </details>
-      <div className="actions">
-        <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous day</button>
-        <button type="button" disabled={index === programmeDays.length - 1} onClick={() => setIndex(index + 1)}>Next day</button>
-      </div>
     </section>
-    <section className="panel programme-plan print-hide">
-      <h2>One-hour session</h2>
-      <p>Keep breaks away from the screen. You can use paper, letter cards and familiar objects for any activity.</p>
+
+    <details className="panel programme-plan print-hide">
+      <summary>One-hour session</summary>
+      <p>Take both breaks away from the screen.</p>
       <div className="programme-options">{sessionBlocks.map(([label], i) => <label className="field" key={label}>
         {label} (minutes)
         <input type="number" min={0} max={60} value={plan.minutes[i]} onChange={event => {
@@ -126,10 +153,11 @@ export function VacationProgramme() {
         }}/>
       </label>)}</div>
       <p role="status">{total} of 60 minutes{total !== 60 ? ' · Adjust the blocks to total one hour.' : ' scheduled.'}</p>
-    </section>
-    <section className="panel programme-plan print-hide">
-      <h2>Learning observations</h2>
-      <p>Record the fictional learner’s Day 1 and Day 10 observations here. These entries stay in this browser.</p>
+    </details>
+
+    <details className="panel programme-plan print-hide">
+      <summary>Observations and progress report</summary>
+      <p>Record Day 1 and Day 10 observations. Notes are saved in this browser.</p>
       {(['baseline','review'] as const).map(stage => <details key={stage} open={item.day === (stage === 'baseline' ? 1 : 10)}>
         <summary>{stage === 'baseline' ? 'Day 1 baseline' : 'Day 10 review'}</summary>
         <div className="programme-options">{programmeSkills.map(skill => <label className="field" key={skill}>
@@ -143,8 +171,8 @@ export function VacationProgramme() {
       <label className="field">Suggested next learning goal
         <textarea maxLength={350} value={plan.nextGoal} onChange={event => update({ nextGoal: event.target.value })}/>
       </label>
-      <button type="button" className="primary" onClick={() => setReport(!report)}>{report ? 'Hide progress report' : 'Show progress report'}</button>
-    </section>
+      <button type="button" aria-expanded={report} onClick={() => setReport(!report)}>{report ? 'Hide progress report' : 'Show progress report'}</button>
+    </details>
     {report && <section className="panel programme-plan">
       <h2>Junior Foundation progress report</h2>
       <p>{complete} programme days completed.</p>

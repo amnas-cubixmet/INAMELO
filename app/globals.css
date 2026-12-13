@@ -299,3 +299,17 @@ summary { cursor: pointer; color: var(--teal); min-height: 44px; align-content: 
 .listening-pictures button > span:last-child:not(.alphabet-word-picture) {
   position: absolute; inset: auto 0 0; background: #103d42; color: white; text-align: center;
 }
+
+.programme-day-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 1rem; margin-bottom: 1rem; }
+.programme-day-header .field { margin: 0; }
+.programme-day-header select { width: min(100%, 23rem); }
+.programme-steps { padding-inline-start: 1.55rem; margin-block: 1.5rem; }
+.programme-steps > li + li { margin-top: 1.2rem; }
+.programme-steps > li::marker { color: var(--teal); font-weight: 750; }
+.programme-steps h3 { margin-block: 0 .25rem; font-size: 1.05rem; }
+.programme-steps p { margin-block: 0; }
+.programme-activity-links { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
+.programme-activity-links a { display: inline-flex; align-items: center; min-height: 44px; padding: .42rem .75rem; background: #edf7ef; border-radius: .55rem; }
+.programme-plan .primary[aria-pressed="true"]:not(:hover) { color: var(--petrol); }
+.programme-plan > summary { font-weight: 700; cursor: pointer; }
+.alphabet-letter-mark { color: var(--petrol); background: #bce8d9; border-radius: .15em; }
