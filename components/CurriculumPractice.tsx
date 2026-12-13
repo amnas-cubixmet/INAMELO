@@ -94,14 +94,14 @@ function ListeningItem({ item, done }: { item: typeof listeningLibrary[number]; 
 
 export function ReadingPractice({ comprehension, done }: { comprehension: boolean; done: Finish }) {
   const [index, setIndex] = useState(0);
-  const [tab, setTab] = useState<'passages'|'phrases'|'words'>('passages');
+  const [tab, setTab] = useState<'passages'|'phrases'|'words'|'sentences'>('passages');
   const [support, setSupport] = useState(false);
   const passage = readingLibrary[index];
-  const entries = tab === 'words' ? shortWords.map(entry => entry.word) : phraseLibrary;
+  const entries = tab === 'words' ? shortWords.map(entry => entry.word) : tab==='sentences'?sentenceLibrary:phraseLibrary;
 
   return <section className="curriculum-practice">
     <h2>{comprehension ? 'Passage comprehension' : 'Reading library'}</h2>
-    {!comprehension && <div className="actions">{(['passages','phrases','words'] as const).map(value =>
+    {!comprehension && <div className="actions">{(['passages','phrases','words','sentences'] as const).map(value =>
       <button key={value} type="button" aria-pressed={tab === value} onClick={() => {
         setTab(value); setIndex(0); setSupport(false);
       }}>{value[0].toUpperCase() + value.slice(1)}</button>)}</div>}
@@ -120,7 +120,7 @@ export function ReadingPractice({ comprehension, done }: { comprehension: boolea
     </> : <>
       <p className="big-word">{entries[index]}</p>
       <Speech kind={tab === 'words' ? 'word' : 'sentence'} text={entries[index]} label="Hear the reading model" singleRecording/>
-      <Pages index={index} total={entries.length} select={setIndex} label={tab === 'words' ? 'word' : 'phrase'}/>
+      <Pages index={index} total={entries.length} select={setIndex} label={tab === 'words' ? 'word' : tab==='sentences'?'sentence':'phrase'}/>
     </>}
   </section>;
 }

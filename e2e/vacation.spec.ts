@@ -7,9 +7,8 @@ test('the 10-day plan retains a tailored activity, timing and observations', asy
   await page.goto(programme);
   const days = page.getByLabel('Select day', { exact: true });
   await expect(days.locator('option')).toHaveCount(10);
-  await expect(page.getByRole('heading', { name: 'Show the child' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Practise together' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Let the child try' })).toBeVisible();
+  await expect(page.getByRole('navigation',{name:'Session blocks'}).getByRole('button')).toHaveCount(8);
+  await expect(page.getByLabel('Activity pack')).toBeVisible();
   await expect(page.getByLabel('Movement break (minutes)', { exact: true })).toBeHidden();
   await page.getByText('Observations and progress report', { exact: true }).click();
   await page.getByLabel('Baseline Letter recognition', { exact: true }).selectOption('With support');
@@ -41,12 +40,12 @@ test('the syllabus covers A–Z and opens each letter directly', async ({ page }
   await page.goto(programme);
   const days = page.getByLabel('Select day', { exact: true });
   const letters = page.getByRole('list', { name: 'Letter and word practice' });
-  let initials = '';
-  for (const day of ['1','2','3','4','5']) {
+  await page.getByText('A–Z · All letters and words',{exact:true}).click();
+  for (const day of ['1','2','3','4','5','6','7','8','9','10']) {
     await days.selectOption(day);
-    initials += (await letters.getByRole('link').allTextContents()).map(text => text[0]).join('');
+    const initials = (await letters.getByRole('link').allTextContents()).map(text => text[0]).join('');
+    expect(initials).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
   }
-  expect(initials).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
   await days.selectOption('1');
   await expect(letters).toContainText('Apple, Ant, Aeroplane');
   await days.selectOption('4');
@@ -85,10 +84,48 @@ test('expanded vocabulary search, alphabet positions and demonstrative plurals r
   await page.getByRole('button', { name: 'X', exact: true }).click();
   const examples = page.getByLabel('Spelling examples');
   await expect(examples.getByText('Beginning', { exact: true })).toHaveCount(2);
-  await page.getByRole('button', { name: 'Show more words' }).click();
+  await page.getByLabel('X position').selectOption('Inside');
   await expect(examples.getByText('Inside', { exact: true })).toHaveCount(2);
   await page.goto('/learn/these-those');
   await page.getByLabel('Object', { exact: true }).selectOption({ label: 'butterfly' });
   await page.getByRole('button', { name: 'Move far' }).click();
   await expect(page.getByText('Those are butterflies.', { exact: true })).toBeVisible();
+});
+
+test('mixed session plays audio, captures assistance, resumes and hides tutor evidence',async({page})=>{
+ await page.goto(programme+'?day=1&block=2&task=1');
+ const task=page.locator('.session-task:visible');
+ await expect(task).toContainText('D01-P01');
+ await expect(task.getByText('Show me the cup.', { exact: true }).filter({ visible: true })).toHaveCount(0);
+ await task.getByRole('button',{name:'Hear the task',exact:true}).click();
+ await task.getByRole('button',{name:'cup',exact:true}).click();
+ await task.getByRole('button',{name:'Check answer'}).click();
+ await expect(task).toContainText('That matches.');
+ await task.locator('summary').click();
+ await task.getByRole('button',{name:'Independent'}).click();
+ await page.reload();
+ await task.locator('summary').click();
+ await expect(task).toContainText('Independent · cup');
+ await page.getByRole('button',{name:'Learner view'}).click();
+ await expect(task.locator('details')).toHaveCount(0);
+ await page.getByRole('button',{name:'Next block'}).click();
+ await page.getByRole('button',{name:'Next block'}).click();
+ await expect(page.getByText(/Take a screen break/)).toBeVisible();
+ await page.goBack();
+ await expect(task).toContainText('D01-P04');
+});
+
+test('all sixty tasks render on this viewport and story narration plays',async({page})=>{
+ await page.goto(programme);
+ for(let d=1;d<=10;d++){
+   await page.getByLabel('Select day',{exact:true}).selectOption(String(d));
+   for(let i=0;i<6;i++){
+     await page.getByRole('combobox', { name: 'Activity pack', exact: true }).selectOption(String(i));
+     await expect(page.locator('.session-task:visible')).toContainText('D'+String(d).padStart(2,'0')+'-P0'+(i+1));
+     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),d+'-'+i).toBeTruthy();
+   }
+ }
+ await page.goto(programme+'?day=9&block=5');
+ await page.getByRole('button',{name:'Hear this scene',exact:true}).click();
+ await expect(page.getByRole('progressbar').first()).toBeVisible();
 });

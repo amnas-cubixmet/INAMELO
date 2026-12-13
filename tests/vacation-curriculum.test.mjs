@@ -33,8 +33,15 @@ test('the programme has ten days, supported activity assignments and a one-hour 
   assert.deepEqual(programmeDays.map(day => day.day), Array.from({length:10}, (_,i) => i + 1));
   assert.equal(sessionBlocks.reduce((sum, [, minutes]) => sum + minutes, 0), 60);
   assert.equal(sessionBlocks.filter(([name]) => /break/i.test(name)).length, 2);
-  assert.equal(programmeDays.map(day => day.letters).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
-  assert(programmeDays.slice(0,5).every(day => day.areas[0] === 'phonics'));
+  assert(programmeDays.every(day=>day.letters==='ABCDEFGHIJKLMNOPQRSTUVWXYZ'));
+  assert(programmeDays.every(day=>day.blocks.length===8 && day.items.length===6));
+  for(const day of programmeDays){
+    assert.equal(day.blocks.reduce((n,b)=>n+b.minutes,0),60);
+    assert.equal(day.blocks[3].minutes,3);
+    assert.equal(day.blocks[5].minutes,3);
+    assert(day.blocks.every(b=>b.cue && b.title));
+    assert(day.routes.length===3 && day.creative);
+  }
   for (const topic of ['alphabet','vowels-consonants','greetings','this-that','these-those']) {
     assert(programmeDays.slice(0,-1).some(day => day.areas.includes(topic)), topic);
   }
@@ -85,4 +92,46 @@ test('demonstratives pair each unique scene with the correct article, verb and p
   assert.equal(pointingSentence(box,true,true),'Those are boxes.');
   const butterfly = objects.find(object => object[0] === 'butterfly');
   assert.equal(pointingSentence(butterfly,true,false),'These are butterflies.');
+});
+
+import { eligibleWords } from '../lib/curriculum/programme.mjs';
+import { coreStories, listeningSeeds, sentenceSeeds } from '../lib/curriculum/blueprint.mjs';
+import { sessionTasks } from '../lib/curriculum/tasks.mjs';
+import { audioKey } from '../lib/audio-assets/requirements.mjs';
+import { readFileSync } from 'node:fs';
+import { conversationVisual } from '../lib/curriculum/communication.mjs';
+
+test('every day has connected seeds, local instructions, valid options and real picture sources',()=>{
+ const manifest=JSON.parse(readFileSync(new URL('../lib/audio-assets/manifest.json',import.meta.url)));
+ const clip=(kind,text)=>assert(manifest[audioKey(kind,text)]?.pack,text);
+ const picture=path=>assert(existsSync(new URL('../public'+path,import.meta.url)),path);
+ assert.equal(new Set(sessionTasks.map(t=>t.id)).size,60);
+ assert.equal(new Set(programmeDays.flatMap(d=>d.blocks.map(b=>b.id))).size,80);
+ for (const day of programmeDays) for(const seed of day.items) {
+   const task=sessionTasks.find(t=>t.id===seed.id);
+   assert(task?.hint&&task.prompt&&seed.key&&day.blocks[seed.block-1]);
+   clip('instruction',task.audio||task.prompt);
+   if(task.word)clip('word',task.word);
+   if(task.options)assert(task.answer.split(' ').every(s=>task.options.includes(s)));
+   for(const word of task.pictures?task.options:[task.picture].filter(Boolean))picture(curriculumPicture(word).source);
+ }
+ for(const word of vacationAlphabet.flatMap(a=>a.words)) {
+   clip('word',word.word);clip('malayalam',word.malayalam);clip('sentence',word.sentence);
+ }
+ assert.equal(sentenceSeeds.length,48);
+ assert.equal(listeningSeeds.length,40);
+ for(const instruction of listeningSeeds)clip('instruction',instruction);
+ for(const story of coreStories){
+   assert.equal(story.lines.length,4);assert.equal(story.questions.length,4);
+   story.lines.forEach(line=>clip('story',line));
+   story.questions.forEach(([q,a])=>{assert(a);clip('instruction',q)});
+ }
+ picture('/curriculum/core.webp');
+ for(const scene of conversationLibrary)picture(conversationVisual(scene.id));
+});
+test('independent transfer excludes untaught patterns and used words',()=>{
+ const pool=eligibleWords(shortWords,'mats',['mat']);
+ assert(pool.some(t=>t.word==='sat'));
+ assert(!pool.some(t=>['sit','mat'].includes(t.word)));
+ assert.equal(eligibleWords(shortWords,'').length,0);
 });

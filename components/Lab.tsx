@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { appleStory, artwork } from '../lib/story/catalogue';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { activities, decodableText, draftSoundExamples, oralStory, orderActivities } from '../lib/activities.mjs';
+import { CoreReader } from './CreativeStudio';
+import { soundNotes } from '../lib/curriculum/blueprint.mjs';
 import { vacationStories } from '../lib/curriculum/stories.mjs';
 import { vacationAlphabet } from '../lib/curriculum/alphabet.mjs';
 import { expandedVocabulary, sentenceLibrary } from '../lib/curriculum/resources.mjs';
@@ -47,6 +49,7 @@ export default function Lab({ area }: { area: string }) {
     {area === 'writing' && <Writing done={done}/>}
     {area === 'sentences' && <><OrderPractice {...orderActivities.sentences} onComplete={done}/><SentenceLibrary done={done}/></>}
     {area === 'stories' && <>
+      <CoreReader/>
       <Link className="story-cover" href={`/learn/stories/${appleStory.id}`}>
         <Image src={artwork.garden} width={623} height={414} sizes="(max-width: 760px) 100vw, 400px" alt=""/>
         <div><h2>{appleStory.title}</h2><p>Six illustrated scenes with words to explore.</p><span>Open story <ArrowRight size={18}/></span></div>
@@ -77,9 +80,9 @@ export default function Lab({ area }: { area: string }) {
 function Alphabet({ done }: { done: () => void }) {
   const [index, setIndex] = useState(0);
   const [mode, setMode] = useState<'explore' | 'match' | 'trace'>('explore');
-  const [showMore, setShowMore] = useState(false);
+  const [positionFilter,filter]=useState('All');
   const entry = vacationAlphabet[index];
-  const words = entry.words.filter(item => item.word !== 'Camera');
+  const words = entry.words;
   const sounds = draftSoundExamples[entry.letter as keyof typeof draftSoundExamples];
   useEffect(() => {
     function openLinkedLetter() {
@@ -89,7 +92,7 @@ function Alphabet({ done }: { done: () => void }) {
       if (linkedIndex < 0) return;
       setIndex(linkedIndex);
       setMode('explore');
-      setShowMore(false);
+      filter('All');
     }
     openLinkedLetter();
     window.addEventListener('hashchange', openLinkedLetter);
@@ -110,7 +113,7 @@ function Alphabet({ done }: { done: () => void }) {
       <button type="button" aria-pressed={mode === 'trace'} onClick={() => setMode('trace')}>Trace letters</button>
     </div>
     <div className="letters" aria-label="Select a letter">
-      {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => { setIndex(position); setShowMore(false); }}>{letter}</button>)}
+      {alphabet.map(({ letter }, position) => <button type="button" key={letter} aria-pressed={position === index} onClick={() => { setIndex(position); filter('All'); }}>{letter}</button>)}
     </div>
     {mode === 'trace' ? <Trace key={entry.letter} letter={entry.letter + ' ' + entry.letter.toLowerCase()}/> :
       mode === 'match' ? <Quiz questions={questions} onComplete={done} singleRecording/> : <>
@@ -120,8 +123,9 @@ function Alphabet({ done }: { done: () => void }) {
       </div>
       <h2>{entry.letter === 'X' ? 'Words with X' : `Words that start with ${entry.letter}`}</h2>
       <p className="muted">{entry.letter === 'X' ? 'Find the highlighted X in each word.' : `Look at ${entry.letter}, say its name, then listen to and repeat each word.`}</p>
+      {entry.letter==='X'&&<label className="field">X position<select value={positionFilter} onChange={e=>filter(e.target.value)}>{['All','Beginning','Inside','End'].map(p=><option key={p}>{p}</option>)}</select></label>}
       <div className="alphabet-words" aria-label="Spelling examples">
-        {words.slice(0, showMore ? words.length : 3).map(item => {
+        {words.filter(w=>positionFilter==='All'||w.position===positionFilter).map(item => {
           const position = item.position === 'End' ? item.word.length - 1 : item.word.toUpperCase().indexOf(entry.letter);
           return <article className="alphabet-word" key={item.word}>
             <FoundationPicture word={item.word}/>
@@ -138,11 +142,8 @@ function Alphabet({ done }: { done: () => void }) {
           </article>;
         })}
       </div>
-      <div className="actions"><button type="button" aria-expanded={showMore} onClick={() => setShowMore(!showMore)}>
-        {showMore ? 'Show fewer words' : 'Show more words'}
-      </button></div>
       <details key={entry.letter} className="foundation-guide">
-        <summary>Letter sounds for tutors</summary>
+        <summary>Letter sounds for tutors</summary><p>{soundNotes[index]}</p>
         <div className="sound-examples">
           {sounds.map(([sound, word, position, grapheme]) => <article key={word} className="tile">
             <strong>/{sound}/ · {word}</strong>
@@ -260,7 +261,7 @@ function PictureMatch({ done }: { done: () => void }) {
 
 function Writing({ done }: { done: () => void }) {
   const [letter, setLetter] = useState('A');
-  const options = [...alphabet.flatMap(({ letter }) => [letter, letter.toLowerCase()]), ...shortWords.map(word => word.word), ...sentenceLibrary.slice(0,12)];
+  const options = [...alphabet.flatMap(({ letter }) => [letter, letter.toLowerCase()]), ...shortWords.map(word => word.word), ...sentenceLibrary];
   return <>
     <label className="field print-hide">Letter or word <select value={letter} onChange={event => setLetter(event.target.value)}>
       {options.map(value => <option key={value}>{value}</option>)}
