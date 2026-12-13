@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import type { ModuleContent } from '../lib/foundation/editor';
 import { areas } from '../lib/activities.mjs';
+import { vacationAlphabet } from '../lib/curriculum/alphabet.mjs';
 import { observationLevels, programmeDays, programmeSkills, sessionBlocks } from '../lib/curriculum/programme.mjs';
 
 type Plan = {
@@ -60,6 +61,7 @@ export function VacationProgramme() {
   const template = templates[item.day];
   const suggestions = template?.activities ?? item.areas;
   const selected = plan.activities[item.day] ?? suggestions;
+  const letterLessons = vacationAlphabet.filter(entry => item.letters.includes(entry.letter));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -100,9 +102,19 @@ export function VacationProgramme() {
       <ol className="programme-steps">
         <li><h3>Show the child</h3><p>{template?.steps ?? item.start}</p></li>
         <li><h3>Practise together</h3>
+          {letterLessons.length > 0 && <ul className="programme-letter-list" aria-label="Letter and word practice">
+            {letterLessons.map(({ letter, words }) => <li key={letter}>
+              <Link href={`/learn/alphabet#letter-${letter}`} aria-label={`Practise letter ${letter}`}>
+                {letter} {letter.toLowerCase()}
+              </Link>
+              <span>{words.slice(0, letter === 'X' ? 2 : 3).map(item => item.word).join(', ')}
+                {letter === 'X' && <small> · X at the end of Box</small>}
+              </span>
+            </li>)}
+          </ul>}
           {selected.length > 0 ? <ul className="programme-activity-links">{selected.map(id => {
             const area = areas.find(entry => entry.id === id);
-            return area ? <li key={id}><Link href={`/learn/${id}`}>{area.name}</Link></li> : null;
+            return area ? <li key={id}><Link href={`/learn/${id}`}>{id === 'phonics' ? 'Phonics' : id === 'alphabet' ? 'A–Z letters and words' : area.name}</Link></li> : null;
           })}</ul> : <p>No activities selected for this day.</p>}
         </li>
         <li><h3>Let the child try</h3><p>{template?.assessment ?? item.check}</p></li>

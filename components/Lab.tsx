@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { appleStory, artwork } from '../lib/story/catalogue';
@@ -81,6 +81,21 @@ function Alphabet({ done }: { done: () => void }) {
   const entry = vacationAlphabet[index];
   const words = entry.words.filter(item => item.word !== 'Camera');
   const sounds = draftSoundExamples[entry.letter as keyof typeof draftSoundExamples];
+  useEffect(() => {
+    function openLinkedLetter() {
+      const match = /^#letter-([A-Z])$/.exec(window.location.hash);
+      if (!match) return;
+      const linkedIndex = vacationAlphabet.findIndex(item => item.letter === match[1]);
+      if (linkedIndex < 0) return;
+      setIndex(linkedIndex);
+      setMode('explore');
+      setShowMore(false);
+    }
+    openLinkedLetter();
+    window.addEventListener('hashchange', openLinkedLetter);
+    return () => window.removeEventListener('hashchange', openLinkedLetter);
+  }, []);
+
   const questions = alphabet.map(({ letter }, position) => ({
     id: letter, prompt: `Which small letter matches ${letter}?`, answer: letter.toLowerCase(),
     options: choices(position).map(choice => alphabet[choice].letter.toLowerCase()),

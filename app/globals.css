@@ -313,3 +313,8 @@ summary { cursor: pointer; color: var(--teal); min-height: 44px; align-content: 
 .programme-plan .primary[aria-pressed="true"]:not(:hover) { color: var(--petrol); }
 .programme-plan > summary { font-weight: 700; cursor: pointer; }
 .alphabet-letter-mark { color: var(--petrol); background: #bce8d9; border-radius: .15em; }
+
+.programme-letter-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .4rem .9rem; list-style: none; padding: 0; }
+.programme-letter-list li { display: flex; align-items: center; gap: .55rem; }
+.programme-letter-list a { display: inline-grid; place-items: center; min-width: 46px; min-height: 44px; padding-inline: .28rem; border-radius: .5rem; background: #edf7ef; font-weight: 750; text-decoration: none; }
+.programme-letter-list span { overflow-wrap: anywhere; }
