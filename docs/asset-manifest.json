@@ -1202,5 +1202,18 @@
     "optimized": true,
     "academicStatus": "draft",
     "sha256": "9583b715547a10a38cc56d6ac152eaddea8d34c4037a5d61393e5b4840ba543d"
+  },
+  {
+    "id": "vocabulary-nature-atlas",
+    "path": "/curriculum/vocabulary-nature.webp",
+    "sourceUrl": null,
+    "creator": "Generated for INAMELO using OpenAI image generation",
+    "license": "Original generated project asset; no third-party stock asset",
+    "attributionRequired": false,
+    "format": "webp",
+    "createdAt": "2026-12-13",
+    "optimized": true,
+    "academicStatus": "draft",
+    "sha256": "cdce53cc98208e84ab83d1bbc5137eb43f3924d529b05298904ec45f46c4d55c"
   }
 ]

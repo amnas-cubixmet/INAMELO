@@ -129,3 +129,34 @@ test('all sixty tasks render on this viewport and story narration plays',async({
  await page.getByRole('button',{name:'Hear this scene',exact:true}).click();
  await expect(page.getByRole('progressbar').first()).toBeVisible();
 });
+
+test('independent reading waits for prerequisite instruction and a first attempt', async ({ page }) => {
+  await page.goto('/learn/reading');
+  await page.getByRole('button', { name: 'Words', exact: true }).click();
+  await page.getByRole('button', { name: 'Independent reading check' }).click();
+  await expect(page.getByText('Record the taught mappings and any pre-taught words before starting this check.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hear the reading model', exact: true })).toHaveCount(0);
+  await page.getByText('Prerequisites for tutors', { exact: true }).click();
+  await page.getByLabel('Taught mappings').fill('cat');
+  await page.getByRole('button', { name: 'I have tried reading it aloud' }).click();
+  await expect(page.getByRole('button', { name: 'Hear the reading model', exact: true })).toBeVisible();
+});
+
+test('sentence practice uses count and hides the transfer model until an attempt', async ({ page }) => {
+  await page.goto('/learn/sentences');
+  await page.getByRole('button', { name: 'Complete a sentence' }).click();
+  await expect(page.getByText('This ___ an apple.')).toBeVisible();
+  await page.getByRole('button', { name: 'are', exact: true }).click();
+  await expect(page.getByText(/number of objects/)).toBeVisible();
+  await page.getByRole('button', { name: 'is', exact: true }).click();
+  await expect(page.getByText('This is an apple.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Describe a new scene' }).click();
+  await expect(page.getByRole('button', { name: 'Hear one model sentence', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'I tried. Show one model' }).click();
+  await expect(page.getByRole('button', { name: 'Hear one model sentence', exact: true })).toBeVisible();
+});
+
+test('the protected programme endpoint rejects anonymous reads and writes', async ({ request }) => {
+  expect((await request.get('/api/programme')).status()).toBe(401);
+  expect((await request.post('/api/programme', { data: {} })).status()).toBe(401);
+});

@@ -10,7 +10,9 @@ import { CoreReader } from './CreativeStudio';
 import { soundNotes } from '../lib/curriculum/blueprint.mjs';
 import { vacationStories } from '../lib/curriculum/stories.mjs';
 import { vacationAlphabet } from '../lib/curriculum/alphabet.mjs';
-import { expandedVocabulary, sentenceLibrary } from '../lib/curriculum/resources.mjs';
+import { expandedVocabulary, sentenceLibrary, listeningPictures } from '../lib/curriculum/resources.mjs';
+import { transferWords } from '../lib/curriculum/independent.mjs';
+import { eligibleWords } from '../lib/curriculum/programme.mjs';
 import { shortWords } from '../lib/curriculum/sounds.mjs';
 import { ConversationPractice, ListeningPractice, ReadingPractice, SentenceLibrary, SpeakingPrompts } from './CurriculumPractice';
 import { morningStory } from '../lib/foundation/lessons.mjs';
@@ -158,15 +160,33 @@ function Alphabet({ done }: { done: () => void }) {
 
 function WordWorkshop({ done }: { done: () => void }) {
   const [index, setIndex] = useState(0);
-  const [mode, setMode] = useState<'blend' | 'spell'>('blend');
-  const word = shortWords[index];
-  const letters = word.word.split('');
+  const [mode, setMode] = useState<'blend' | 'spell' | 'transfer'>('blend');
+  const [taught, setTaught] = useState('');
+  const [used, setUsed] = useState<string[]>([]);
+  const words = eligibleWords(shortWords, taught || 'abcdefghijklmnopqrstuvwxyz');
+  const word = words[index];
+  const fresh = eligibleWords(transferWords, taught, used)[0];
+  const [attempt, setAttempt] = useState('');
+  const letters = word?.graphemes ?? [];
   return <>
     <div className="actions">
       <button type="button" aria-pressed={mode === 'blend'} onClick={() => setMode('blend')}>Blend sounds</button>
       <button type="button" aria-pressed={mode === 'spell'} onClick={() => setMode('spell')}>Build the spelling</button>
+      <button type="button" aria-pressed={mode === 'transfer'} onClick={() => setMode('transfer')}>Read a fresh word</button>
     </div>
-    {mode === 'blend' ? <>
+    <label className="field">Taught mappings
+      <input value={taught} maxLength={26} onChange={event => {
+        setTaught(event.target.value.toLowerCase().replace(/[^a-z]/g, '')); setIndex(0); setAttempt('');
+      }} placeholder="e.g. matsp"/>
+    </label>
+    {mode === 'transfer' ? fresh ? <>
+      <p>Read this word aloud before hearing the model.</p>
+      <p className="big-word">{fresh.word}</p>
+      {attempt !== fresh.word ? <button type="button" onClick={() => setAttempt(fresh.word)}>I tried it aloud</button> : <>
+        <Speech text={fresh.word} label="Hear the transfer model" recordingOnly/>
+        <button type="button" onClick={() => { setUsed([...used, fresh.word]); setAttempt(''); }}>Next fresh word</button>
+      </>}
+    </> : <p role="status">Select additional taught mappings for a new eligible word.</p> : !word ? <p>No words match these taught mappings.</p> : mode === 'blend' ? <>
       <p>Say each sound with a tutor, then put the word together.</p>
       <Blend key={word.word} word={word}/>
     </> : <div key={word.word}>
@@ -174,10 +194,12 @@ function WordWorkshop({ done }: { done: () => void }) {
       <OrderPractice prompt={prompts.spelling} tiles={[letters[2], letters[0], letters[1]]}
         answer={letters} hint={`The first letter is ${letters[0]}. Ask a tutor to say the word if audio is unavailable.`} onComplete={done}/>
     </div>}
-    <label className="field">Word family <select value={word.family} onChange={event => setIndex(shortWords.findIndex(entry => entry.family === event.target.value))}>
-      {[...new Set(shortWords.map(entry => entry.family))].map(family => <option key={family}>{family}</option>)}
-    </select></label>
-    <Pager index={index} total={shortWords.length} change={setIndex} label="word"/>
+    {mode !== 'transfer' && word && <>
+      <label className="field">Word family <select value={word.family} onChange={event => setIndex(words.findIndex(entry => entry.family === event.target.value))}>
+        {[...new Set(words.map(entry => entry.family))].map(family => <option key={family}>{family}</option>)}
+      </select></label>
+      <Pager index={index} total={words.length} change={setIndex} label="word"/>
+    </>}
   </>;
 }
 
@@ -252,7 +274,7 @@ function PictureMatch({ done }: { done: () => void }) {
   const options = [index, (index + 2) % pictured.length, (index + 5) % pictured.length]
     .sort((a, b) => a - b).map(position => pictured[position].word);
   return <>
-    {entry.imageId && <Picture key={entry.id} word={entry.meaningMl ?? entry.word} id={entry.imageId}/>}
+    {entry.imageId ? <Picture key={entry.id} word={entry.meaningMl ?? entry.word} id={entry.imageId}/> : <FoundationPicture key={entry.id} word={entry.word}/>}
     <Quiz key={entry.id} questions={[{ id: entry.id, prompt: prompts.picture, options,
       answer: entry.word, hint: 'Think of where you might see it. Ask a tutor to describe the picture.' }]} onComplete={done}/>
     <Pager index={index} total={pictured.length} change={setIndex} label="picture"/>
@@ -261,13 +283,31 @@ function PictureMatch({ done }: { done: () => void }) {
 
 function Writing({ done }: { done: () => void }) {
   const [letter, setLetter] = useState('A');
+  const [picture, setPicture] = useState('');
+  const [label, writeLabel] = useState('');
   const options = [...alphabet.flatMap(({ letter }) => [letter, letter.toLowerCase()]), ...shortWords.map(word => word.word), ...sentenceLibrary];
   return <>
+    <label className="field print-hide">Picture-label prompt
+      <select value={picture} onChange={event => { setPicture(event.target.value); writeLabel(''); }}>
+        <option value="">Choose a picture or practise a model</option>
+        {listeningPictures.map((word, index) => <option value={word} key={word}>Picture {index + 1}</option>)}
+      </select>
+    </label>
+    {picture ? <>
+      <div className="task-picture" role="img" aria-label={picture}><FoundationPicture word={picture}/></div>
+      <p>Write a label for this picture. Ask your tutor to check what you wrote.</p>
+      <label className="field print-hide">Type a label instead
+        <input value={label} maxLength={80} onChange={event => writeLabel(event.target.value)}/>
+      </label>
+      {label && <p className="print-only">{label}</p>}
+      <Trace key={picture} letter=""/>
+    </> : <>
     <label className="field print-hide">Letter or word <select value={letter} onChange={event => setLetter(event.target.value)}>
       {options.map(value => <option key={value}>{value}</option>)}
     </select></label>
     <Speech kind="instruction" text={prompts.writing} label="Hear writing instructions" compact/>
     <Trace key={letter} letter={letter}/>
+    </>}
     <button type="button" className="primary print-hide" onClick={done}>Finish writing practice</button>
   </>;
 }

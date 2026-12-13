@@ -135,3 +135,40 @@ test('independent transfer excludes untaught patterns and used words',()=>{
  assert(!pool.some(t=>['sit','mat'].includes(t.word)));
  assert.equal(eligibleWords(shortWords,'').length,0);
 });
+
+test('independent reading and sentence practice validate prerequisites and grammatical choices', async () => {
+  const { readingPrerequisites, readingReady, sentenceCompletion, sentenceTransfer, transferWords } =
+    await import('../lib/curriculum/independent.mjs');
+  assert.deepEqual(readingPrerequisites('A cat sat.'), { graphemes: ['c', 'a', 't', 's'], wholeWords: ['a'] });
+  assert.equal(readingReady('A cat sat.', 'cats', ''), false);
+  assert.equal(readingReady('A cat sat.', 'cat', 'a'), false);
+  assert.equal(readingReady('A cat sat.', 'cats', 'a'), true);
+  assert.equal(readingReady('She sees the sky.', 'abcdefghijklmnopqrstuvwxyz', ''), false);
+  assert.ok(transferWords.length >= 20);
+  assert.equal(new Set(transferWords.map(item => item.id)).size, transferWords.length);
+  assert.ok(sentenceCompletion.length >= 20 && sentenceTransfer.length >= 20);
+  for (const item of sentenceCompletion) {
+    assert.ok(item.options.includes(item.answer));
+    assert.equal(item.prompt.replace('___', item.answer), item.text);
+  }
+});
+
+test('new vocabulary atlas entries map to unique pictures, meanings and local audio', async () => {
+  const { audioKey } = await import('../lib/audio-assets/requirements.mjs');
+  const { createHash } = await import('node:crypto');
+  const { readFileSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL('lib/audio-assets/manifest.json', root)));
+  const assets = JSON.parse(readFileSync(new URL('docs/asset-manifest.json', root)));
+  const asset = assets.find(item => item.id === 'vocabulary-nature-atlas');
+  const pictures = expandedVocabulary.filter(item => curriculumPicture(item.word)?.source === asset.path);
+  assert.equal(pictures.length, 25);
+  assert.equal(new Set(pictures.map(item => JSON.stringify(curriculumPicture(item.word)))).size, 25);
+  assert.equal(asset.sha256, createHash('sha256').update(readFileSync(new URL('public' + asset.path, root))).digest('hex'));
+  for (const word of pictures) {
+    assert.ok(word.partOfSpeech);
+    for (const [kind, text] of [['word', word.word], ['sentence', word.sentence], ['malayalam', word.meaningMl]]) {
+      assert.ok(manifest[audioKey(kind, text)]?.pack, kind + ': ' + text);
+    }
+  }
+});

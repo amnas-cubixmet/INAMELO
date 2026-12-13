@@ -16,7 +16,7 @@ type Day=typeof programmeDays[number];
 type Task={id:string;prompt:string;hint:string;audio?:string;word?:string;options?:string[];pictures?:boolean;answer?:string;target?:string;picture?:string;count?:number;far?:boolean;move?:boolean;draw?:boolean;repeat?:boolean};
 export type Evidence={id:string;block:string;skill:string;response:string;level:string;support:string;plays:number;time:string;target:string;version:number;next:string;note:string;attempt:number};
 export type Setup={route:number;taught:string;goals:string;tutor:string;history:Evidence[]};
-type Props={day:Day;block:number;item:number;minutes:number[];setup:Setup;save:(s:Partial<Setup>)=>void;go:(block:number,item?:number)=>void};
+type Props={day:Day;block:number;item:number;minutes:number[];setup:Setup;save:(s:Partial<Setup>)=>void;go:(block:number,item?:number)=>void; commit?:(evidence:Evidence)=>Promise<void>};
 
 function Clock({minutes, paused}:{minutes:number;paused:boolean}){
  const [seconds,tick]=useState(minutes*60);
@@ -29,7 +29,7 @@ function Clock({minutes, paused}:{minutes:number;paused:boolean}){
  return <button hidden={paused} disabled={!seconds} onClick={()=>set(!running)}>{running?'Pause':'Start'} timer · {Math.floor(seconds/60)}m {seconds%60}s</button>
 }
 
-function Activity({day,item,block,setup,save,go,tutor}:Props&{tutor:boolean}){
+function Activity({day,item,block,setup,save,go,tutor,commit}:Props&{tutor:boolean}){
  const seed=day.items[item];
  const task=sessionTasks.find(t=>t.id===seed.id) as Task;
  const [selected,choose]=useState<string[]>([]);
@@ -43,6 +43,8 @@ function Activity({day,item,block,setup,save,go,tutor}:Props&{tutor:boolean}){
  const [retry,again]=useState(false);
  const [moved,move]=useState(false);
  const [recorded,mark]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const [saveError,setSaveError]=useState('');
  const [fresh,pick]=useState('');
  const previous=setup.history.filter(row=>row.id===seed.id);
  const candidates=eligibleWords(shortWords,setup.taught,['mat','sat','sit','tap',...setup.history.map(r=>r.target)]);
@@ -57,12 +59,20 @@ function Activity({day,item,block,setup,save,go,tutor}:Props&{tutor:boolean}){
  const correct=selected.join(' ')===task.answer;
  const story=task.id==='D09-P05';
  const input=task.audio||task.prompt;
- function store(level:string){
+ async function store(level:string){
    const row={id:task.id,version:1,block:day.blocks[block].id,skill:seed.skill,attempt:previous.length+1,
      response:response||selected.join(' '),target:target||task.picture||input,level,plays,
      support:[help,hint&&'Hint',retry&&'Retry',plays>1&&'Replay',previous.length>0&&'Repeat'].filter(Boolean).join(', '),
      time:new Date().toISOString(),note,next};
-   save({history:[...setup.history,row]});mark(true);
+   setSaving(true);
+   setSaveError('');
+   try {
+     if (commit) await commit(row);
+     else save({history:[...setup.history,row]});
+     mark(true);
+   } catch {
+     setSaveError('This observation could not be saved. Check your connection and retry.');
+   } finally { setSaving(false); }
  }
  return <article className="session-task">
    <p className="step">{seed.id} · {seed.skill}</p>
@@ -94,7 +104,7 @@ function Activity({day,item,block,setup,save,go,tutor}:Props&{tutor:boolean}){
      <p role="status">{tried&&(task.options?(correct?'That matches.':'Try again. '+task.hint):'Tell your tutor how you worked it out.')}</p>
      {tried&&target&&target.split(' ').map(w=><Speech key={w} text={w} recordingOnly onPlaying={()=>assist('Model')}/>)}
    </>}
-   {tutor&&<details><summary>Tutor observation · fictional preview</summary>
+   {tutor&&<details><summary>Tutor observation{!commit && ' · fictional preview'}</summary>
      {task.target==='fresh'&&!tried&&<label className="field">Select an unpractised word<select value={target} onChange={e=>pick(e.target.value)}>{candidates.map(({word})=><option key={word}>{word}</option>)}</select></label>}
      <p>{seed.cue}</p>
      {tried&&<p>Example response · {target||seed.key}</p>}
@@ -103,8 +113,9 @@ function Activity({day,item,block,setup,save,go,tutor}:Props&{tutor:boolean}){
      <label className="field">Support<select value={help} onChange={e=>assist(e.target.value)}><option value="">None</option>{['Gesture','Text','Model','Malayalam','Oral alternative'].map(s=><option key={s}>{s}</option>)}</select></label>
      <label className="field">Practice note<input value={note} maxLength={150} onChange={e=>annotate(e.target.value)}/></label>
      <label className="field">Next step<input value={next} maxLength={150} onChange={e=>plan(e.target.value)}/></label>
-     <div className="actions">{observationLevels.map(level=><button key={level} disabled={recorded||level==='Independent'&&(!ready||supported||!tried||!!task.answer&&!correct||!task.answer&&!response.trim())} onClick={()=>store(level)}>{level}</button>)}</div>
-     {recorded&&<p role="status">Observation saved in this browser.</p>}
+     <div className="actions">{observationLevels.map(level=><button key={level} disabled={saving||recorded||level==='Independent'&&(!ready||supported||!tried||!!task.answer&&!correct||!task.answer&&!response.trim())} onClick={()=>void store(level)}>{level}</button>)}</div>
+     {recorded&&<p role="status">{commit ? 'Observation saved to the learner record.' : 'Observation saved in this browser.'}</p>}
+     {saveError&&<p role="alert">{saveError}</p>}
      {previous.map(row=><p key={row.time}>{row.attempt} · {row.level} · {row.response} · {row.support} · {row.plays} plays · {row.note} · {row.next}</p>)}
    </details>}
    <div className="actions"><button disabled={!item} onClick={()=>go(day.items[item-1].block-1,item-1)}>Previous task</button>
@@ -144,7 +155,7 @@ export function SessionPlayer(props:Props){
        <p>{day.materials}</p>
        <label className="field">Teaching route<select value={setup.route} onChange={e=>save({route:+e.target.value})}><option value="0">A · Oral and print foundations</option><option value="1">B · Blending and decoding</option><option value="2">C · Independent communication</option></select></label>
        <p>{day.routes[setup.route]}</p>
-       <label className="field">Fictional tutor<input maxLength={50} value={setup.tutor} onChange={e=>save({tutor:e.target.value})}/></label>
+       <label className="field">Tutor display name<input maxLength={50} value={setup.tutor} onChange={e=>save({tutor:e.target.value})}/></label>
        <label className="field">Two or three observable goals<textarea maxLength={250} value={setup.goals} onChange={e=>save({goals:e.target.value})}/></label>
        <label className="field">Taught short vowel and consonant mappings (e.g. matsp)<input value={setup.taught} onChange={e=>save({taught:[...new Set(e.target.value.toLowerCase().replace(/[^a-z]/g,''))].join('')})}/></label>
        <p>Model isolated sounds live until approved. Stop or change the task if the learner is tired.</p>

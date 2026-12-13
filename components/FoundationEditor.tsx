@@ -9,7 +9,7 @@ import { defaultModule, lessonEditorSchema, programmeModules, type ModuleContent
 const editable = areas.filter(area => defaultModule(area.id));
 const fields = ['objective','steps','correction','assessment'] as const;
 const labels = ['Learning objective','Teaching sequence','Correction guidance','Independent assessment'];
-type Draft = { content: ModuleContent; revision: number; published: number | null; note: string };
+type Draft = { content: ModuleContent; revision: number; published: number | null; note: string; history?: { revision: number; content: ModuleContent }[] };
 
 export function FoundationEditor() {
   const [token,setToken] = useState('');
@@ -37,7 +37,10 @@ export function FoundationEditor() {
         setDraft(data); setContent(data.content); setNote(data.note); setPreview(false);
         setMessage('Draft loaded.');
       } else if (content && draft) {
-        setDraft({ content, revision:data.revision, published:data.published, note:task === 'publish' ? note : draft.note });
+        setDraft({
+          content, revision: data.revision, published: data.published, note: task === 'publish' ? note : draft.note,
+          history: task === 'save' && draft.history ? [{ revision: data.revision, content }, ...draft.history].slice(0, 25) : draft.history,
+        });
         setMessage(task === 'save' ? 'Draft saved.' : 'Reviewed revision published.');
       }
     } catch (error) { setMessage(error instanceof Error ? error.message : 'The request failed.'); }
@@ -112,6 +115,16 @@ export function FoundationEditor() {
         {content.activities && <p>Activities · {areas.filter(item => content.activities?.includes(item.id)).map(item => item.name).join(', ')}</p>}
         {content.question && <p>{content.question.prompt} · {content.question.options.join(' / ')}</p>}
       </section>}
+      {!!draft.history?.length && <details>
+        <summary>Recent versions</summary>
+        <p>Load a copy into the editor. Saving makes a new draft that needs review before publication.</p>
+        <div className="actions">{draft.history.map(version =>
+          <button type="button" key={version.revision} disabled={version.revision === draft.revision}
+            onClick={() => { setContent(version.content); setNote(''); setPreview(true); }}>
+            Load version {version.revision}
+          </button>
+        )}</div>
+      </details>}
       <label>Academic review note <textarea value={note} maxLength={500} onChange={event => setNote(event.target.value)}/></label>
       <button type="button" disabled={changed || draft.revision === 0 || note.trim().length < 8} onClick={() => void submit('publish')}>Publish reviewed draft</button>
     </fieldset>}

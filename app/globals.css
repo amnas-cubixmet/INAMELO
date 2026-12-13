@@ -339,3 +339,6 @@ summary { cursor: pointer; color: var(--teal); min-height: 44px; align-content: 
  body:has(.studio) .programme-plan:has(.studio) > :not(.mixed),body:has(.studio) .mixed [data-session-content] > :not(.studio),.studio button {display:none!important}
  .studio {print-color-adjust:exact}
 }
+
+.print-only { display: none; }
+@media print { .print-only { display: block; } }
