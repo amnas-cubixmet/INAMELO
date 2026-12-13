@@ -22,7 +22,12 @@ export async function GET(request: Request, { params }: Context) {
   if (!db) return fail('Configure PostgreSQL first.', 503);
   try {
     const [row] = await db`SELECT revision, draft, published_revision, review_note FROM inamelo.foundation_module_drafts WHERE module_id = ${id}`;
-    return Response.json({ revision: row?.revision ?? 0, content: row?.draft ?? base, published: row?.published_revision ?? null, note: row?.review_note ?? '' }, { headers });
+    let history: { revision: number; content: unknown; stored_at: string }[] = [];
+    try {
+      history = await db`SELECT revision, content, stored_at FROM inamelo.foundation_module_history
+        WHERE module_id = ${id} ORDER BY revision DESC LIMIT 25`;
+    } catch { /* Existing deployments remain usable before migration 007. */ }
+    return Response.json({ history, revision: row?.revision ?? 0, content: row?.draft ?? base, published: row?.published_revision ?? null, note: row?.review_note ?? '' }, { headers });
   } catch { return fail('Module storage is unavailable. Check the migration.', 503); }
 }
 

@@ -237,7 +237,7 @@ export function GreetingsLesson({ done }: { done: Finish }) {
   </>;
 }
 
-function ObjectStage({ object, plural, count, far }: { object: string; plural: string; count: number; far: boolean }) {
+export function ObjectStage({ object, plural, count, far }: { object: string; plural: string; count: number; far: boolean }) {
   return <div className="pointing-stage" aria-label={`${['','One','Two','Three','Four'][count]} ${count === 1 ? object : plural} ${far ? 'far from' : 'near'} Anu`} role="img">
     <div className="pointing-speaker"><Image src="/foundation/speaker.webp" width={110} height={110} alt=""/><span>Anu</span></div>
     <div className={`pointing-objects ${far ? 'is-far' : ''}`}>

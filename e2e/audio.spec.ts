@@ -63,8 +63,6 @@ test('alphabet has local word pictures and one recording-only control per item',
   await page.getByText('Letter sounds for tutors', { exact: true }).click();
   await expect(page.getByText('Audio pending', { exact: true })).toHaveCount(2);
   const examples = page.getByLabel('Spelling examples');
-  await expect(examples.locator('article')).toHaveCount(3);
-  await page.getByRole('button', { name: 'Show more words' }).click();
   await expect(examples.locator('article')).toHaveCount(10);
   const apple = examples.locator('article').filter({ has: page.getByText('Apple', { exact: true }) });
   await expect(apple.locator('mark')).toHaveText('A');
@@ -75,8 +73,7 @@ test('alphabet has local word pictures and one recording-only control per item',
   await page.getByRole('button', { name: 'Stop Hear Apple', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Hear Apple', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'C', exact: true }).click();
-  await page.getByRole('button', { name: 'Show more words' }).click();
-  await expect(examples.getByRole('button', { name: 'Hear Camera' })).toHaveCount(0);
+  await expect(examples.getByRole('button', { name: 'Hear Camera' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Z', exact: true }).click();
   await expect(examples.locator('.alphabet-word-picture').first()).toHaveCSS('background-image', /sheet-6\.webp/);
 });

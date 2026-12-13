@@ -23,8 +23,12 @@ export function primeBrowserVoices() {
 
 let active: Control | undefined;
 
-export function startSpeech(options: Playback): Control | undefined {
+export function stopSpeech() {
   active?.stop();
+}
+
+export function startSpeech(options: Playback): Control | undefined {
+  stopSpeech();
   const { text, slow, volume, locale, onState, source } = options;
   if (!source && options.kind === 'phoneme') {
     onState('error', 'This letter sound needs an approved recording.');

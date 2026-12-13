@@ -318,3 +318,27 @@ summary { cursor: pointer; color: var(--teal); min-height: 44px; align-content: 
 .programme-letter-list li { display: flex; align-items: center; gap: .55rem; }
 .programme-letter-list a { display: inline-grid; place-items: center; min-width: 46px; min-height: 44px; padding-inline: .28rem; border-radius: .5rem; background: #edf7ef; font-weight: 750; text-decoration: none; }
 .programme-letter-list span { overflow-wrap: anywhere; }
+
+.mixed { margin-block: 1rem; background: #faf6ee; border-radius: 1rem; padding: clamp(.65rem,2vw,1.4rem); }
+.mixed button,.mixed select { min-height: 44px; max-width:100%; }
+.blocks {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr)); gap:.4rem; margin-block:1rem}
+.blocks button {padding:.35rem;font-size:.93rem}
+.session-task { background:white; padding:clamp(.55rem,2vw,1.25rem); border-radius:1rem; border:1px solid #bce8d9; }
+.task-picture,.session-task .actions button:has(.alphabet-word-picture,.panel-art){width:min(100%,8rem)}
+.panel-art {display:block;width:min(100%,320px);aspect-ratio:1;background:url(/curriculum/core.webp) no-repeat;background-size:400% 400%;border-radius:1rem;margin:auto}
+.studio-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:.75rem}
+.studio-grid .alphabet-word-picture {max-width:12rem}
+.room {display:grid;grid-template-columns:1fr 1fr;gap:.55rem;text-align:center;background:#bce8d9;padding:.6rem}
+.room>div {background:white;border-radius:.7rem;padding:.45rem}
+.room button {display:flex;flex-wrap:wrap;width:100%;justify-content:center;padding:.3rem}
+.room .alphabet-word-picture {width:min(48%,4rem)}
+.programme-plan :is(select,input,textarea,.field) {max-width:100%;min-width:0}
+.learner-only .session-task details,.programme-plan:has(.learner-only) .programme-activity-links {display:none}
+@media print {
+ body:has(.studio):not(:has(.programme-table)) .programme-plan:has(.studio) {display:block!important}
+ body:has(.studio) .programme-plan:has(.studio) > :not(.mixed),body:has(.studio) .mixed [data-session-content] > :not(.studio),.studio button {display:none!important}
+ .studio {print-color-adjust:exact}
+}
+
+.print-only { display: none; }
+@media print { .print-only { display: block; } }
