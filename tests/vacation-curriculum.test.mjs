@@ -33,6 +33,11 @@ test('the programme has ten days, supported activity assignments and a one-hour 
   assert.deepEqual(programmeDays.map(day => day.day), Array.from({length:10}, (_,i) => i + 1));
   assert.equal(sessionBlocks.reduce((sum, [, minutes]) => sum + minutes, 0), 60);
   assert.equal(sessionBlocks.filter(([name]) => /break/i.test(name)).length, 2);
+  assert.equal(programmeDays.map(day => day.letters).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  assert(programmeDays.slice(0,5).every(day => day.areas[0] === 'phonics'));
+  for (const topic of ['alphabet','vowels-consonants','greetings','this-that','these-those']) {
+    assert(programmeDays.slice(0,-1).some(day => day.areas.includes(topic)), topic);
+  }
   for (const day of programmeDays) {
     assert(day.areas.length);
     day.areas.forEach(id => assert(areas.some(area => area.id === id), id));
